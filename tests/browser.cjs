@@ -152,7 +152,45 @@ async function checkMazli(page, place) {
 async function run() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   url = "http://127.0.0.1:" + server.address().port;
+  // Simulate records created before the dictionary update.
+  row.data = (await import("../src/model.mjs")).blank();
+  row.data.places.old = { id: "old", hu: "Konyha", next: "", order: 0 };
+  for (const [i, hu] of [
+    "Első rész",
+    "Hátsó rész",
+    "Női wc",
+    "Férfi wc",
+    "Sütő",
+  ].entries()) {
+    const id = "room" + i;
+    row.data.rooms[id] = {
+      id,
+      parent: "old",
+      order: i,
+      hu,
+      de: i === 4 ? "Mein Backofen" : "",
+    };
+  }
+  async function checkOldRooms(page) {
+    const button = (text) => page.getByText(text, { exact: true }).first();
+    await button("Konyha").click();
+    await page.context().setOffline(true);
+    await button("DE").click();
+    for (const text of [
+      "Konyha",
+      "Vorderer Bereich",
+      "Hinterer Bereich",
+      "Damen-WC",
+      "Herren-WC",
+      "Mein Backofen",
+    ])
+      await button(text).waitFor();
+    await button("HU").click();
+    await page.context().setOffline(false);
+    await button("Kezdőlap").click();
+  }
   p = await browser(390, 844);
+  await checkOldRooms(p);
   const place = "Őrült tűz ä ß";
   await click("Új munkahely");
   await entry(place);
@@ -171,6 +209,7 @@ async function run() {
   await click("Munka indítása");
   await synced();
   let laptop = await browser(1366, 850);
+  await checkOldRooms(laptop);
   await checkMazli(laptop, place);
   await laptop.getByText("Jelenlegi munka", { exact: true }).click();
   await laptop.getByText("Szünet", { exact: true }).waitFor();

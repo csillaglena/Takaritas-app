@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node tests/db.mjs && node tests/browser.cjs",
+    "test": "node tests/dictionary.mjs && node tests/db.mjs && node tests/browser.cjs",
     "build": "node build.mjs"
   },
   "repository": {
