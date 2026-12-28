@@ -139,33 +139,4 @@ export const duration = (ms, sec = false) =>
   (sec ? ":" + pad(Math.floor(ms / 1000) % 60) : "");
 export const net = (v, t = v.end) =>
   Math.max(0, t - v.start - sum(v.breaks, t));
-export const dict = {
-  fürdőszoba: "Badezimmer",
-  konyha: "Küche",
-  wc: "WC",
-  hálószoba: "Schlafzimmer",
-  nappali: "Wohnzimmer",
-  folyosó: "Flur",
-  előszoba: "Vorzimmer",
-  lépcsőház: "Treppenhaus",
-  iroda: "Büro",
-  erkély: "Balkon",
-  gyerekszoba: "Kinderzimmer",
-  ablakmosás: "Fenster putzen",
-  portörlés: "Staub wischen",
-  porszívózás: "Staubsaugen",
-  felmosás: "Boden wischen",
-  tükör: "Spiegel",
-  mosdó: "Waschbecken",
-  "szemetes ürítése": "Mülleimer leeren",
-  ágyneműcsere: "Bettwäsche wechseln",
-  takarítás: "Reinigung",
-  vízkőoldás: "Entkalken",
-  fertőtlenítés: "Desinfektion",
-  seprés: "Kehren",
-  mosogatás: "Geschirr spülen",
-  szivacs: "Schwamm",
-  tisztítószer: "Reinigungsmittel",
-  ablaktisztítás: "Fenster reinigen",
-};
-export const lookup = (hu) => dict[hu.trim().toLowerCase()] || "";
+export { dict, lookup } from "./dictionary.mjs";

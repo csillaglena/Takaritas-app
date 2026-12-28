@@ -56,7 +56,9 @@ import Mazli from "./Mazli.jsx";
 
 let de = localStorage.lang === "de";
 const t = (h, g) => (de ? g : h),
-  name = (r) => (de && r?.de ? r.de : r?.hu);
+  german = (r) => r?.de || lookup(r?.hu),
+  name = (r) =>
+    de && r && !Object.hasOwn(r, "next") ? german(r) || r.hu : r?.hu;
 const date = (x) =>
   x ? new Date(x).toLocaleDateString(t("hu-HU", "de-AT")) : "—";
 const config = window.project.url
@@ -409,7 +411,7 @@ function Work({ user }) {
     d &&
     ["rooms", "tasks", "notes", "visits"].flatMap((k) =>
       list(d[k])
-        .filter((r) => r.hu && !r.de)
+        .filter((r) => r.hu && !german(r))
         .map((r) => [k, r]),
     )[0];
   effect(() => {
@@ -755,7 +757,7 @@ function Work({ user }) {
       };
       if (!isPlace)
         data.de =
-          (f.de !== r?.de || r?.hu === hu ? f.de.trim() : "") || lookup(hu);
+          (f.de !== german(r) || r?.hu === hu ? f.de.trim() : "") || lookup(hu);
       if (isPlace) data.next = f.next;
       if (attendance) {
         let start = +new Date(f.start),
@@ -875,7 +877,7 @@ function Work({ user }) {
             <input
               name="de"
               maxLength="1200"
-              defaultValue={r?.de}
+              defaultValue={german(r)}
               placeholder={t(
                 "Automatikus vagy kézi",
                 "Automatisch oder manuell",
