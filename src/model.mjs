@@ -67,7 +67,7 @@ export function merge(base, local, remote) {
     conflict("backup", "", local);
     return out;
   }
-  for (const k of Object.keys(blank()).filter((k) => object(base[k]))) {
+  for (const k of Object.keys(blank()).filter((k) => object(blank()[k]))) {
     for (const key of new Set([
       ...Object.keys(base[k]),
       ...Object.keys(local[k]),

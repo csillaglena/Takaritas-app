@@ -110,7 +110,7 @@ export function store(client, user, render, status) {
     try {
       await update(key, (item) => {
         let next = structuredClone(item.data);
-        item.data = fn(next) || next;
+        item.data = JSON.parse(JSON.stringify(fn(next) || next));
         return item;
       });
       channel.postMessage(1);
