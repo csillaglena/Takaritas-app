@@ -1,0 +1,207 @@
+.today-panel {
+  background: linear-gradient(125deg, #f0ebff, #fff 85%);
+  border-color: #d9cff8;
+  margin-top: 4px;
+}
+.today-panel h2 {
+  font-size: 25px;
+}
+.today-panel h2 small {
+  font-weight: 500;
+  letter-spacing: 0;
+  font-size: 15px;
+}
+.today-place,
+.tool-list button,
+.event,
+.bag,
+.bag-item {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  text-align: left;
+  overflow-wrap: anywhere;
+  justify-content: flex-start;
+  color: inherit;
+}
+.today-place,
+.tool-list button,
+.event,
+.bag-item {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  margin: 0;
+  padding: 13px 4px;
+}
+.today-place span,
+.tool-list span,
+.event span,
+.bag span,
+.bag-item span:last-child {
+  flex: 1;
+}
+.today-place b,
+.tool-list svg,
+.today-place svg {
+  color: var(--purple);
+}
+.bag {
+  background: #e2f5ee;
+  color: #165c50;
+}
+.bag-item small,
+.event small {
+  display: block;
+  font-weight: 500;
+  margin-top: 4px;
+}
+.bag-item .box {
+  flex: none;
+}
+.bag-item[aria-pressed="true"] {
+  color: var(--muted);
+}
+.tool-list button:first-child {
+  border: 0;
+}
+.planner h3 {
+  margin: 18px 0 10px;
+}
+.month-head b {
+  text-transform: capitalize;
+}
+.month-head button {
+  padding: 9px;
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  margin: 6px 0 12px;
+  text-align: center;
+}
+.days > b {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 4px 0;
+}
+.days button {
+  padding: 3px 0;
+  min-height: 44px;
+  flex-direction: column;
+  gap: 3px;
+  border-radius: 12px;
+  color: inherit;
+}
+.days .now {
+  box-shadow: inset 0 0 0 2px var(--purple);
+}
+.days .holiday,
+.holiday {
+  color: #992e48;
+  background: #ffedf1;
+  border-radius: 10px;
+  font-weight: 700;
+}
+p.holiday,
+div.holiday {
+  padding: 8px 12px;
+}
+.days [aria-pressed="true"] {
+  background: var(--purple);
+  color: white;
+}
+.days button span,
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 6px;
+}
+.days i,
+.legend i,
+.event i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 100%;
+  flex: none;
+}
+.visited {
+  background: #1b9476;
+}
+.planned {
+  background: #8160ef;
+}
+.cancelled {
+  background: #e68843;
+}
+.days [aria-pressed="true"] i {
+  background: white;
+}
+.legend {
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.legend i:not(:first-child) {
+  margin-left: 7px;
+}
+.tpl fieldset {
+  margin: 16px 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  min-width: 0;
+}
+.tpl textarea {
+  display: block;
+  padding: 10px;
+  font:
+    500 16px/1.5 "Nunito Sans",
+    sans-serif;
+  color: inherit;
+  border: 1px solid var(--line);
+  width: 100%;
+  border-radius: 10px;
+  margin-top: 8px;
+}
+.item .skip {
+  font-size: 13px;
+  padding: 4px 6px;
+}
+.skip[aria-pressed="true"] {
+  color: #894116;
+  background: #fff0d9;
+}
+.task-tag {
+  font-size: 12px;
+  font-weight: 500;
+  display: block;
+}
+.item .grow span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+@media (max-width: 480px) {
+  .overlay {
+    padding: 6px;
+  }
+  .overlay section[role="dialog"] {
+    padding: 14px;
+  }
+  .days {
+    gap: 1px;
+  }
+  .days button {
+    min-height: 46px;
+  }
+  .today-panel .row button {
+    padding: 7px;
+  }
+  .item .skip {
+    font-size: 12px;
+  }
+  .item .icon {
+    width: 42px;
+  }
+}

@@ -11,11 +11,19 @@ Magyar és német nyelvű takarítási napló. A GitHub Pages webhely forrása a
 - A helyi szótár működéséhez nem kell hálózat. A választható MyMemory fordítás külső szolgáltatás, az elküldött szöveget tárolhatja. Bizalmas szövegekhez hagyd kikapcsolva és használd a kézi fordítást. A szolgáltató korlátai vagy hálózati hiba esetén a fordítás várakozik.
 - A szinkronizálás nyitott appban működik. Két offline eszköz párhuzamos indítását nem lehet kizárni. A közös naplóban egy aktív munka van. Eltérés esetén a másik változat külön megmarad. A havi összesítés másodpercpontos, a sorok egész perceket mutatnak.
 
+## 2. szakasz – Tervezés
+
+- A kezdőlap Ma részén az aznapi nyitott időpontok és a pakolólista látszik. A munkahely „Mit vigyek?” gombjával adhatsz hozzá tételeket. A pipák az adott napra szólnak.
+- Az ismétlést a munkahely szerkesztésekor állíthatod be. A Naptárban egyetlen időpontot is áthelyezhetsz vagy lemondhatsz indoklással. A többi alkalom a helyén marad. A havi nézet a teljesített munkákat és Ausztria országos ünnepnapjait is jelzi.
+- A Naptárba mentés egyetlen eseményt ad át ICS-fájlként, egyórás időtartammal és 30 perccel korábbi emlékeztetővel. A telefonon jóvá kell hagyni az importálást. Ha később módosítod az időpontot, a telefon naptárát külön frissítsd.
+- A heti és havi feladatok az utolsó teljesítés után hét nappal, illetve egy hónappal válnak esedékessé. Hónap végén szükség esetén a rövidebb hónap utolsó napja számít. Az egyszeri feladat az adott alkalomra szól. A „Kimaradt” gombbal a következő látogatásra viheted át.
+- A Továbbiak → Munkahelysablonok alatt a lakás, iroda és lépcsőház mintáit szerkesztheted. A változtatás az új munkahelyekre vonatkozik. A helyiség adatlapjáról az állandó feladatokat a helyiséggel együtt másolhatod másik munkahelyre.
+
 ## Adatmodell
 
 A v1 napló egy verziószámmal védett JSON dokumentum. Az azonosítók a rendezéstől függetlenek. A látogatás saját másolatban őrzi a munkahely nevét, a helyiségeket, teendőket és időszakaszokat. A kézi jelenléti sor is látogatás. Az eltérő szerkesztések külön változatként maradnak meg. A visszatöltés új azonosítóval választja el az előző állapotot.
 
-A későbbi bővítések számára külön hely van az időpontoknak, sablonoknak, készleteknek, kapcsolatoknak, kulcsoknak, mellékleteknek, mondatoknak, kifizetéseknek, kiadásoknak és beállításoknak. A tervezett fotók külön védett tárhelyre kerülnek, a napló azonosítókat tárol majd. A PDF kizárólag a jelenléti oszlopokat használja.
+Az időpontok, sablonok és pakolólisták a meglévő naplóban vannak. A későbbi bővítések számára külön hely van a kapcsolatoknak, kulcsoknak, mellékleteknek, mondatoknak, kifizetéseknek, kiadásoknak és beállításoknak. A tervezett fotók külön védett tárhelyre kerülnek, a napló azonosítókat tárol majd. A PDF kizárólag a jelenléti oszlopokat használja.
 
 ## Fejlesztés
 
