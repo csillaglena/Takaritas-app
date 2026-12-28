@@ -52,6 +52,22 @@ import {
 import { store } from "./store.mjs";
 import { pdf, report, download } from "./report.mjs";
 import "./style.css";
+import {
+  Today,
+  Planner,
+  PlaceTools,
+  PlaceFields,
+  Frequency,
+  Tools,
+} from "./Planner.jsx";
+import {
+  dayOf,
+  closeOnce,
+  dueTasks,
+  applyTemplate,
+  nextSlot,
+  pickSlot,
+} from "./planning.mjs";
 import Mazli from "./Mazli.jsx";
 
 let de = localStorage.lang === "de";
@@ -409,7 +425,7 @@ function Work({ user }) {
     inside = live && v.rooms.find((r) => r.id === rid);
   const pending =
     d &&
-    ["rooms", "tasks", "notes", "visits"].flatMap((k) =>
+    ["rooms", "tasks", "notes", "visits", "supplies"].flatMap((k) =>
       list(d[k])
         .filter((r) => r.hu && !german(r))
         .map((r) => [k, r]),
@@ -547,6 +563,12 @@ function Work({ user }) {
   const visits = list(d.visits).sort((a, b) => b.start - a.start),
     places = list(d.places),
     hist = visits.filter((a) => a.parent === pid);
+  const today = dayOf(now);
+  const ctx = { t, go, open, d, edit, close, name, today };
+  function nextLabel(place) {
+    const at = nextSlot(d, place, today)?.at;
+    return at ? date(at) + " " + at.slice(11) : "—";
+  }
   const activePage = () => go({ tab: 1, pid: v?.parent });
   function detail(k, r, parent) {
     open({ kind: "entry", k, r, parent });
@@ -595,6 +617,7 @@ function Work({ user }) {
       let a = x.active;
       if (a?.id !== v.id) return;
       finish(a, end);
+      closeOnce(x, a);
       x.visits[a.id] = a;
       x.active = null;
     });
@@ -621,6 +644,9 @@ function Work({ user }) {
     edit((x) => {
       delete x[k][r.id];
       if (k === "places" || k === "rooms") {
+        if (k === "places")
+          for (const group of ["supplies", "appointments"])
+            for (const entry of list(x[group], r.id)) delete x[group][entry.id];
         for (let a of list(x.rooms, r.id)) delete x.rooms[a.id];
         for (let a of list(x.tasks))
           if (!x.rooms[a.parent]) delete x.tasks[a.id];
@@ -652,6 +678,12 @@ function Work({ user }) {
   }
   function collection(k, parent) {
     let arr = list(d[k], parent);
+    const all = arr.length;
+    if (k === "tasks") {
+      if (inside)
+        arr = arr.filter((task) => inside.tasks.some((a) => a.id === task.id));
+      else if (!view.showAll) arr = dueTasks(d, d.rooms[parent], today);
+    }
     return (
       <section>
         <div className="row">
@@ -687,6 +719,7 @@ function Work({ user }) {
                     let room = a.rooms.find((z) => z.id === rid),
                       task = room.tasks.find((z) => z.id === r.id);
                     task.done = !task.done;
+                    task.skipped = false;
                     if (!task.done && room.done) {
                       room.done = false;
                       stop(a, Date.now());
@@ -706,7 +739,18 @@ function Work({ user }) {
                       : detail(k, r, parent)
                 }
               >
-                {name(r)}
+                <span>
+                  {name(r)}
+                  {k === "tasks" && r.frequency && r.frequency !== "all" && (
+                    <small className="task-tag">
+                      {r.frequency === "once"
+                        ? t("Egyszeri", "Einmalig")
+                        : r.frequency === "week"
+                          ? t("Hetente", "Wöchentlich")
+                          : t("Havonta", "Monatlich")}
+                    </small>
+                  )}
+                </span>
                 {k === "rooms" && b && (b.done || b.spans.length > 0) && (
                   <small>
                     {b.spans.length
@@ -716,6 +760,24 @@ function Work({ user }) {
                 )}
                 {k === "rooms" && <ChevronRight />}
               </button>
+              {k === "tasks" && b && !b.done && (
+                <button
+                  className="skip"
+                  disabled={paused(v)}
+                  aria-pressed={!!b.skipped}
+                  onClick={() =>
+                    toggle((a) => {
+                      const task = a.rooms
+                        .find((z) => z.id === rid)
+                        .tasks.find((z) => z.id === r.id);
+                      task.skipped = !task.skipped;
+                    })
+                  }
+                >
+                  {b.skipped ? "↪ " : ""}
+                  {t("Kimaradt", "Auslassen")}
+                </button>
+              )}
               <Icon
                 label={modify + " • " + name(r)}
                 onClick={() => detail(k, r, parent)}
@@ -725,6 +787,16 @@ function Work({ user }) {
             </div>
           );
         })}
+        {k === "tasks" && !inside && (view.showAll || all > arr.length) && (
+          <button
+            className="full"
+            onClick={() => go({ ...view, showAll: !view.showAll })}
+          >
+            {view.showAll
+              ? t("Csak esedékes", "Nur fällige")
+              : t("Összes feladat szerkesztése", "Alle Aufgaben bearbeiten")}
+          </button>
+        )}
         {!arr.length && (
           <button className="full soft" onClick={() => detail(k, null, parent)}>
             <Plus />
@@ -758,7 +830,32 @@ function Work({ user }) {
       if (!isPlace)
         data.de =
           (f.de !== german(r) || r?.hu === hu ? f.de.trim() : "") || lookup(hu);
-      if (isPlace) data.next = f.next;
+      if (isPlace) {
+        data.next = f.next;
+        data.interval = Number(f.interval || 0);
+        if (
+          r &&
+          (r.next !== data.next || (r.interval || 0) !== data.interval)
+        ) {
+          if (
+            r.next &&
+            !data.next &&
+            !confirm(
+              t(
+                "Törlöd az időpontot és az ismétlődést?",
+                "Termin und Wiederholung löschen?",
+              ),
+            )
+          )
+            return;
+          data.series = id();
+        }
+      }
+      if (k === "tasks") {
+        data.frequency = f.frequency;
+        if (f.frequency === "once") data.day = today;
+        else delete data.day;
+      }
       if (attendance) {
         let start = +new Date(f.start),
           end = +new Date(f.end),
@@ -791,6 +888,7 @@ function Work({ user }) {
           return;
         }
         x[k][key] = data;
+        if (isPlace && !r && f.template) applyTemplate(x, key, f.template);
         const a = x.active;
         if (a && isPlace && a.parent === key) a.place = hu;
         if (a && k === "rooms" && a.parent === parent) {
@@ -867,10 +965,7 @@ function Work({ user }) {
           />
         </label>
         {isPlace ? (
-          <label>
-            {next}
-            <input type="datetime-local" name="next" defaultValue={r?.next} />
-          </label>
+          <PlaceFields ctx={ctx} r={r} />
         ) : (
           <label>
             Deutsch
@@ -885,6 +980,7 @@ function Work({ user }) {
             />
           </label>
         )}
+        {k === "tasks" && <Frequency t={t} r={r} />}
         {r && ["rooms", "tasks"].includes(k) && (
           <div className="row">
             {t("Sorrend", "Reihenfolge")} {index + 1}/{entries.length}
@@ -924,6 +1020,7 @@ function Work({ user }) {
       id: id(),
       parent: pid,
       place: p.hu,
+      slot: pickSlot(d, p, Date.now()),
       start: Date.now(),
       breaks: [],
       hu: "",
@@ -931,7 +1028,7 @@ function Work({ user }) {
       rooms: list(d.rooms, pid).map((r) => ({
         ...r,
         spans: [],
-        tasks: list(d.tasks, r.id),
+        tasks: dueTasks(d, r, today),
       })),
     };
     edit((x) => {
@@ -979,9 +1076,14 @@ function Work({ user }) {
                 : unmeasured}
             </div>
             {r.tasks
-              .filter((b) => b.done)
+              .filter((b) => b.done || b.skipped)
               .map((b) => (
-                <div key={b.id}>✓ {name(b)}</div>
+                <div key={b.id}>
+                  {b.skipped
+                    ? t("↪ Következő alkalomra · ", "↪ Nächstes Mal · ")
+                    : "✓ "}
+                  {name(b)}
+                </div>
               ))}
           </section>
         ))}
@@ -1146,8 +1248,8 @@ function Work({ user }) {
                     <p>
                       {last} · {date(hist[0]?.start)}
                     </p>
-                    {next} ·{" "}
-                    {p.next ? date(p.next) + " " + p.next.slice(11) : "—"}
+                    <small>{next}</small>
+                    <PlaceTools p={p} ctx={ctx} slot={nextSlot(d, p, today)} />
                   </section>
                   {!v && (
                     <button className="primary full" onClick={start}>
@@ -1161,6 +1263,14 @@ function Work({ user }) {
             {rid ? (
               <>
                 {collection("tasks", rid)}
+                {places.length > 1 && (
+                  <button
+                    className="full soft"
+                    onClick={() => open({ kind: "copy", rid })}
+                  >
+                    {t("Helyiség másolása", "Raum kopieren")}
+                  </button>
+                )}
                 {inside && (
                   <section>
                     {inside.spans.length
@@ -1168,11 +1278,11 @@ function Work({ user }) {
                       : unmeasured}
                     {!inside.done &&
                       inside.tasks.length > 0 &&
-                      inside.tasks.every((b) => b.done) && (
+                      inside.tasks.every((b) => b.done || b.skipped) && (
                         <p>
                           {t(
-                            "Minden feladat kész. Lezárod a helyiséget?",
-                            "Alles erledigt. Raum abschließen?",
+                            "Nincs több teendő. Lezárod a helyiséget?",
+                            "Keine offenen Aufgaben. Raum abschließen?",
                           )}
                         </p>
                       )}
@@ -1215,6 +1325,7 @@ function Work({ user }) {
           </>
         ) : tab < 2 ? (
           <>
+            {tab === 0 && <Today ctx={ctx} />}
             <div className="row">
               <h1>{tab ? work : t("Munkahelyek", "Arbeitsorte")}</h1>
               <button className="primary" onClick={() => detail("places")}>
@@ -1246,7 +1357,7 @@ function Work({ user }) {
                   <small>{last}</small>
                   {date(visits.find((z) => z.parent === b.id)?.start)}
                   <small>{next}</small>
-                  {b.next ? date(b.next) + " " + b.next.slice(11) : "—"}
+                  {nextLabel(b)}
                 </button>
               ))}
             </div>
@@ -1320,6 +1431,7 @@ function Work({ user }) {
         ) : (
           <>
             <h1>{more}</h1>
+            <Tools ctx={ctx} />
             <section>
               <h2>{backup}</h2>
               <button
@@ -1417,7 +1529,11 @@ function Work({ user }) {
             <Icon label={cancel()} onClick={close}>
               <X />
             </Icon>
-            {modal.kind === "entry" ? (
+            {["calendar", "copy", "supplies", "pack", "templates"].includes(
+              modal.kind,
+            ) ? (
+              <Planner key={modal.kind} modal={modal} ctx={ctx} />
+            ) : modal.kind === "entry" ? (
               editor(modal)
             ) : modal.kind === "end" && v?.id === modal.v.id ? (
               <form

@@ -152,6 +152,17 @@ async function checkMazli(page, place) {
 async function run() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   url = "http://127.0.0.1:" + server.address().port;
+  if (process.argv.includes("--planning")) {
+    const { blank } = await import("../src/model.mjs");
+    for (const width of [390, 1366]) {
+      row = { rev: 0, data: blank() };
+      row.data.places.old = { id: "old", hu: "Konyha", order: 0, next: "" };
+      p = await browser(width, 844);
+      await require("./phase2.cjs")(p, out);
+      await p.context().close();
+    }
+    return;
+  }
   // Simulate records created before the dictionary update.
   row.data = (await import("../src/model.mjs")).blank();
   row.data.places.old = { id: "old", hu: "Konyha", next: "", order: 0 };
