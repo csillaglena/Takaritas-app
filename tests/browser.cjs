@@ -119,6 +119,36 @@ const click = (s) => p.getByText(s, { exact: true }).first().click(),
     await p.locator(".sync").click();
     await p.getByText("Szinkronizálva", { exact: true }).waitFor();
   };
+async function checkMazli(page, place) {
+  await page.context().grantPermissions(["clipboard-write", "clipboard-read"]);
+  await page.getByText("Mázli", { exact: true }).click();
+  await page.locator(".mazli select").last().selectOption({ label: place });
+  await page.getByText("Helyiségnevek hozzáadása").click();
+  const preview = await page.locator("textarea[readonly]").inputValue();
+  assert(preview.includes("Fürdőszoba") && !preview.includes(place));
+  await page.getByText("Kérdés másolása").click();
+  await page.getByText("Kimásolva").waitFor();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    preview,
+  );
+  assert.equal(
+    await page.locator(".mazli a").getAttribute("href"),
+    "https://chatgpt.com/",
+  );
+  await page.getByText("DE", { exact: true }).click();
+  await page.getByText("Frag Mázli!").waitFor();
+  assert(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await page.screenshot({
+    path: out + "/mazli" + page.viewportSize().width + ".png",
+  });
+  await page.getByText("HU", { exact: true }).click();
+  await page.getByText("Kezdőlap", { exact: true }).click();
+}
 async function run() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   url = "http://127.0.0.1:" + server.address().port;
@@ -129,6 +159,8 @@ async function run() {
   await click(place);
   await click("Helyiség · Hozzáadás");
   await entry("Fürdőszoba");
+  await checkMazli(p, place);
+  await click(place);
   await click("Fürdőszoba");
   await click("Feladat · Hozzáadás");
   await entry("Porszívózás");
@@ -139,6 +171,7 @@ async function run() {
   await click("Munka indítása");
   await synced();
   let laptop = await browser(1366, 850);
+  await checkMazli(laptop, place);
   await laptop.getByText("Jelenlegi munka", { exact: true }).click();
   await laptop.getByText("Szünet", { exact: true }).waitFor();
   await p.context().setOffline(true);

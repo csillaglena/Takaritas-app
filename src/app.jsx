@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
 import {
   House,
+  Sparkles,
   BriefcaseBusiness,
   CalendarDays,
   Ellipsis,
@@ -51,6 +52,7 @@ import {
 import { store } from "./store.mjs";
 import { pdf, report, download } from "./report.mjs";
 import "./style.css";
+import Mazli from "./Mazli.jsx";
 
 let de = localStorage.lang === "de";
 const t = (h, g) => (de ? g : h),
@@ -1030,8 +1032,14 @@ function Work({ user }) {
   return (
     <>
       <nav>
-        {[home, work, hours, more].map((s, i) => {
-          const I = [House, BriefcaseBusiness, CalendarDays, Ellipsis][i];
+        {[home, work, hours, "Mázli", more].map((s, i) => {
+          const I = [
+            House,
+            BriefcaseBusiness,
+            CalendarDays,
+            Sparkles,
+            Ellipsis,
+          ][i];
           return (
             <button
               key={i}
@@ -1241,7 +1249,7 @@ function Work({ user }) {
               ))}
             </div>
             {due && places.length > 0 && (
-              <button className="full soft" onClick={() => go({ tab: 3 })}>
+              <button className="full soft" onClick={() => go({ tab: 4 })}>
                 {t("Esedékes a havi mentés", "Monatliche Sicherung fällig")}
                 <ChevronRight />
               </button>
@@ -1305,6 +1313,8 @@ function Work({ user }) {
               ))}
             </div>
           </>
+        ) : tab === 3 ? (
+          <Mazli t={t} places={places} rooms={list(d.rooms)} />
         ) : (
           <>
             <h1>{more}</h1>

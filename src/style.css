@@ -512,3 +512,50 @@ tbody tr:hover {
     object-position: center 61%;
   }
 }
+.mazli {
+  max-width: 660px;
+  margin: auto;
+}
+.mazli h1 svg {
+  color: var(--purple);
+  width: 28px;
+  height: 28px;
+}
+.mazli textarea {
+  font:
+    500 16px/1.45 "Nunito Sans",
+    sans-serif;
+  display: block;
+  margin-top: 8px;
+  width: 100%;
+  resize: vertical;
+  border-radius: 14px;
+  border: 1px solid #dcd9e8;
+  padding: 12px;
+  color: inherit;
+}
+.mazli textarea:read-only {
+  background: #f8f6ff;
+}
+.mazli a {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 50px;
+  text-decoration: none;
+  border-radius: 13px;
+  font-weight: 700;
+}
+.mazli p {
+  margin: 14px 0 0;
+}
+@media (max-width: 800px) {
+  nav button {
+    overflow-wrap: anywhere;
+    line-height: 1.15;
+  }
+  nav button:nth-child(3) {
+    flex: 1.3;
+  }
+}
