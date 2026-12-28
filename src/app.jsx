@@ -78,6 +78,55 @@ function Icon({ label, children, ...rest }) {
     </button>
   );
 }
+// Never include the raw server response, credentials or email in alerts.
+function authError({ code, status, message, name }) {
+  if (
+    code === "invalid_credentials" ||
+    /invalid login credentials/i.test(message)
+  )
+    return t(
+      "Az e-mail-cím vagy a jelszó hibás. Ellenőrizd az automatikusan kitöltött adatokat is.",
+      "E-Mail-Adresse oder Passwort falsch. Prüfe auch die automatisch ausgefüllten Angaben.",
+    );
+  if (code === "email_not_confirmed")
+    return t(
+      "Az e-mail-cím még nincs megerősítve.",
+      "Die E-Mail-Adresse ist noch nicht bestätigt.",
+    );
+  if (
+    status === 429 ||
+    code === "over_request_rate_limit" ||
+    code === "over_email_send_rate_limit"
+  )
+    return t(
+      "Túl sok kérés. Próbáld újra később.",
+      "Zu viele Anfragen. Bitte später erneut versuchen.",
+    );
+  if (/invalid api key|no api key found/i.test(message))
+    return t(
+      "A Supabase nem fogadta el az alkalmazás kulcsát. A projekt beállításait kell ellenőrizni.",
+      "Supabase hat den App-Schlüssel abgelehnt. Bitte Projekteinstellungen prüfen.",
+    );
+  if (code === "email_provider_disabled")
+    return t(
+      "Az e-mailes belépés ki van kapcsolva a Supabase-ben.",
+      "Die E-Mail-Anmeldung ist in Supabase deaktiviert.",
+    );
+  if (
+    !navigator.onLine ||
+    status === 0 ||
+    name === "AuthRetryableFetchError" ||
+    /load failed|failed to fetch/i.test(message)
+  )
+    return t(
+      "Nem érhető el a belépési szolgáltatás. Ellenőrizd az internetkapcsolatot, majd próbáld újra.",
+      "Anmeldedienst nicht erreichbar. Prüfe die Internetverbindung und versuche es erneut.",
+    );
+  return (
+    t("A művelet nem sikerült.", "Vorgang fehlgeschlagen.") +
+    (Number.isInteger(status) ? " (HTTP " + status + ")" : "")
+  );
+}
 function Start() {
   const [lang, setLang] = state(de),
     [user, setUser] = state(null),
@@ -147,13 +196,8 @@ function Start() {
         recovery = false;
         change("login");
       }
-    } catch {
-      message(
-        t(
-          "Sikertelen művelet. Ellenőrizd az adatokat és az internetkapcsolatot.",
-          "Bitte Angaben und Internetverbindung prüfen.",
-        ),
-      );
+    } catch (error) {
+      message(authError(error));
     } finally {
       wait(false);
     }

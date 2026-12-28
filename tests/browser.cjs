@@ -9,12 +9,17 @@ const { chromium } = require("playwright"),
 let row = { rev: 0, data: null },
   url;
 const user = { id: "local", aud: "authenticated" };
+let failure;
 const server = http.createServer(async (req, res) => {
   const path = req.url.split("?")[0],
     send = (v) => {
       res.setHeader("content-type", "application/json");
       res.end(JSON.stringify(v));
     };
+  if (path === "/auth/v1/token" && failure) {
+    res.statusCode = failure.status;
+    return send(failure.body);
+  }
   if (path.startsWith("/auth/"))
     return send(
       path.endsWith("/user")
@@ -83,7 +88,22 @@ async function browser(width, height) {
   await x.screenshot({ path: out + "/login" + width + ".png" });
   await x.fill("[name=email]", "test@example.invalid");
   await x.fill("[name=password]", "dummytest");
-  await x.getByText("Bejelentkezés", { exact: true }).click();
+  const login = x.getByText("Bejelentkezés", { exact: true });
+  for (const [status, body, expected] of [
+    [
+      400,
+      { error_code: "invalid_credentials", msg: "Invalid login credentials" },
+      "jelszó hibás",
+    ],
+    [401, { message: "Invalid API key" }, "alkalmazás kulcsát"],
+    [429, { msg: "Too many requests" }, "Túl sok kérés"],
+  ]) {
+    failure = { status, body };
+    await login.click();
+    await x.getByRole("alert").filter({ hasText: expected }).waitFor();
+  }
+  failure = null;
+  await login.click();
   await x.getByText("Munkahelyek", { exact: true }).waitFor();
   return x;
 }
@@ -161,13 +181,11 @@ async function run() {
   await p.locator("button.primary").click();
   let f = await (await dl).path();
   p.once("dialog", (d) => d.accept());
-  await p
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "backup.json",
-      mimeType: "application/json",
-      buffer: fs.readFileSync(f),
-    });
+  await p.locator("input[type=file]").setInputFiles({
+    name: "backup.json",
+    mimeType: "application/json",
+    buffer: fs.readFileSync(f),
+  });
   await synced();
   assert.notEqual(row.data.epoch, "first");
   await laptop.locator(".sync").click();
