@@ -176,23 +176,30 @@ const washroomTasks = [
   "Szemetesek ürítése",
   "Felmosás",
 ];
-const presets = [
+const homeRooms = [
+  ["Előszoba", "Porszívózás", "Felmosás"],
+  ["Konyha", "Konyhapult áttörlése", "Mosogató tisztítása", "Felmosás"],
   [
-    "flat",
-    "Lakás",
-    "Wohnung",
+    "Fürdőszoba",
+    "Mosdó tisztítása",
+    "Tükör tisztítása",
+    "WC fertőtlenítése",
+    "Felmosás",
+  ],
+  ["Nappali", "Portörlés", "Porszívózás"],
+  ["Hálószoba", "Ágyneműcsere", "Porszívózás"],
+];
+const presets = [
+  ["flat", "Lakás", "Wohnung", homeRooms],
+  [
+    "house",
+    "Ház",
+    "Haus",
     [
-      ["Előszoba", "Porszívózás", "Felmosás"],
-      ["Konyha", "Konyhapult áttörlése", "Mosogató tisztítása", "Felmosás"],
-      [
-        "Fürdőszoba",
-        "Mosdó tisztítása",
-        "Tükör tisztítása",
-        "WC fertőtlenítése",
-        "Felmosás",
-      ],
-      ["Nappali", "Portörlés", "Porszívózás"],
-      ["Hálószoba", "Ágyneműcsere", "Porszívózás"],
+      ...homeRooms,
+      ["Étkező", "Asztal áttörlése", "Székek áttörlése", "Felmosás"],
+      ["Lépcső", "Lépcső seprése", "Korlát áttörlése", "Lépcső felmosása"],
+      ["Terasz", "Seprés", "Asztal áttörlése"],
     ],
   ],
   [

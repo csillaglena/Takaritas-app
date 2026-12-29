@@ -82,9 +82,18 @@ assert(
     .split("\r\n")
     .every((l) => Buffer.byteLength(l) <= 75),
 );
-assert.equal(templates(db).length, 5);
+assert.equal(templates(db).length, 6);
 const demo = blank();
+const homeNames = [
+  "Vorzimmer",
+  "Küche",
+  "Badezimmer",
+  "Wohnzimmer",
+  "Schlafzimmer",
+];
 for (const [key, names] of [
+  ["flat", homeNames],
+  ["house", [...homeNames, "Esszimmer", "Stiege", "Terrasse"]],
   [
     "restaurant",
     ["Vorderer Bereich", "Hinterer Bereich", "Damen-WC", "Herren-WC"],
