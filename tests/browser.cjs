@@ -152,6 +152,40 @@ async function checkMazli(page, place) {
 async function run() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   url = "http://127.0.0.1:" + server.address().port;
+  if (process.argv.includes("--week")) {
+    const { blank } = await import("../src/model.mjs");
+    const { shiftDay, dayOf } = await import("../src/planning.mjs");
+    const { weekStart } = await import("../src/availability.mjs");
+    const start = shiftDay(weekStart(dayOf(Date.now())), 7);
+    for (const width of [390, 1366]) {
+      row = { rev: 0, data: blank() };
+      const d = row.data;
+      d.places.a = {
+        id: "a",
+        hu: "Minta A",
+        next: start + "T18:00",
+        interval: 2,
+        order: 0,
+      };
+      d.places.b = {
+        id: "b",
+        hu: "Minta B",
+        next: start + "T21:00",
+        interval: -3,
+        order: 1,
+      };
+      p = await browser(width, 844);
+      await require("./week.cjs")(
+        p,
+        out,
+        shiftDay(start, 6),
+        synced,
+        () => row.data,
+      );
+      await p.context().close();
+    }
+    return;
+  }
   if (process.argv.includes("--balance")) {
     const { blank } = await import("../src/model.mjs");
     for (const width of [390, 1366]) {

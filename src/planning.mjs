@@ -56,7 +56,18 @@ export function holidays(y) {
 
 export const WEEKEND = -2,
   LONG_WEEKEND = -3;
+// Single-day weekly rules use Monday through Sunday in menu order.
+export const weeklyDays = [
+  [-11, 1, "Hétfőnként", "Montags"],
+  [-12, 2, "Keddenként", "Dienstags"],
+  [-13, 3, "Szerdánként", "Mittwochs"],
+  [-14, 4, "Csütörtökönként", "Donnerstags"],
+  [-15, 5, "Péntekenként", "Freitags"],
+  [-16, 6, "Szombatonként", "Samstags"],
+  [-17, 0, "Vasárnaponként", "Sonntags"],
+];
 const weekdayRules = new Map([
+  ...weeklyDays.map(([key, day]) => [key, [day]]),
   [WEEKEND, [6, 0]],
   [LONG_WEEKEND, [5, 6, 0]],
 ]);
@@ -389,7 +400,7 @@ export function calendarFile(p, slot, now = Date.now()) {
     "UID:" + slot.key.replaceAll("@", "-") + "@ragyogo.local",
     "DTSTAMP:" + utc(now),
     "DTSTART:" + utc(slot.at),
-    "DURATION:PT1H",
+    "DURATION:PT" + (slot.minutes || 60) + "M",
     "SUMMARY:" + escape(p.hu),
     "BEGIN:VALARM",
     "TRIGGER:-PT30M",

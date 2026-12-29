@@ -1,3 +1,12 @@
+import {
+  schedule,
+  weekStart,
+  overlaps,
+  minute,
+  minutesFor,
+  gaps,
+  conflicts,
+} from "./availability.mjs";
 import React, { useState } from "react";
 import {
   CalendarDays,
@@ -16,6 +25,7 @@ import {
 import { stamp, id, list, lookup, equal } from "./model.mjs";
 import { download } from "./report.mjs";
 import {
+  weeklyDays,
   WEEKEND,
   LONG_WEEKEND,
   firstDay,
@@ -145,10 +155,21 @@ export function Tools({ ctx: { t, open, on } }) {
     </section>
   );
 }
-export function PlaceFields({ r, ctx: { t, d, on } }) {
-  const [date, setDate] = useState(r?.next || "");
+export function PlaceFields({ r, at, minutes, ctx: { t, d, on } }) {
+  const [date, setDate] = useState(r?.next || at || "");
   const [interval, repeat] = useState(r?.interval || 0);
   const start = date && firstDay(interval, date.slice(0, 10));
+  const [initialMinutes] = useState(d.settings["plan-" + r?.id]?.minutes || "");
+  const [length, setLength] = useState(minutes || initialMinutes);
+  const busy =
+    start && (!r || date !== r.next || interval !== r.interval)
+      ? conflicts(d, {
+          at: start + date.slice(10),
+          minutes: Number(length) || 60,
+        }).filter(
+          (a) => !r || a.parent !== r.id || a.extra || a.finished || a.current,
+        )
+      : [];
   return (
     <>
       {on("templates") && !r && (
@@ -190,6 +211,7 @@ export function PlaceFields({ r, ctx: { t, d, on } }) {
               [1, "Naponta", "Täglich"],
               [2, "2 naponta", "Alle 2 Tage"],
               [7, "Hetente", "Wöchentlich"],
+              ...weeklyDays.map(([key, , hu, de]) => [key, hu, de]),
               [
                 LONG_WEEKEND,
                 "Péntek, szombat, vasárnap",
@@ -219,6 +241,31 @@ export function PlaceFields({ r, ctx: { t, d, on } }) {
             : ""}
           {slotLabel(start + date.slice(10), t)}
         </small>
+      )}
+      {date && (
+        <label>
+          {t("Tervezett idő (perc)", "Geplante Zeit (Min.)")}
+          <input
+            type="number"
+            min="1"
+            max="100000"
+            name={
+              String(length) !== String(initialMinutes)
+                ? "planMinutes"
+                : undefined
+            }
+            inputMode="numeric"
+            placeholder="60"
+            value={length}
+            onChange={(e) => setLength(e.target.value)}
+          />
+        </label>
+      )}
+      {!!busy.length && (
+        <p className="warn">
+          {t("Ütközés az első alkalomnál", "Überschneidung beim ersten Termin")}{" "}
+          · {busy.map((a) => a.place).join(", ")}
+        </p>
       )}
       {on("repeat") && r?.interval ? (
         <p>
@@ -260,16 +307,19 @@ export function Frequency({ r, t, on }) {
     </label>
   );
 }
-export function Export({ slot, p, t }) {
+export function Export({ slot, p, t, d }) {
   return (
     <button
       type="button"
       className="soft full"
       onClick={() =>
         download(
-          new Blob([calendarFile(p, slot)], {
-            type: "text/calendar;charset=utf-8",
-          }),
+          new Blob(
+            [calendarFile(p, { ...slot, minutes: minutesFor(d, slot) })],
+            {
+              type: "text/calendar;charset=utf-8",
+            },
+          ),
           "Ragyogo-" + slot.at.slice(0, 10) + ".ics",
         )
       }
@@ -279,9 +329,10 @@ export function Export({ slot, p, t }) {
         {t("Naptárba mentés", "In Kalender speichern")}
         <br />
         <small>
+          {minutesFor(d, slot)}{" "}
           {t(
-            "1 óra · emlékeztető 30 perccel előtte",
-            "1 Std. · Erinnerung 30 Min. vorher",
+            "perc · emlékeztető 30 perccel előtte",
+            "Min. · Erinnerung 30 Min. vorher",
           )}
         </small>
       </span>
@@ -308,7 +359,7 @@ export function PlaceTools({ ctx, p, slot }) {
       ) : (
         <p>{slot ? slotLabel(slot.at, t) : "—"}</p>
       )}
-      {ctx.on("ics") && slot && <Export slot={slot} p={p} t={t} />}
+      {ctx.on("ics") && slot && <Export d={d} slot={slot} p={p} t={t} />}
       {ctx.on("pack") && (
         <button
           className="full"
@@ -321,31 +372,61 @@ export function PlaceTools({ ctx, p, slot }) {
     </>
   );
 }
+const palette = [
+  "#5936bd",
+  "#087766",
+  "#b04915",
+  "#2660ad",
+  "#b02c69",
+  "#566714",
+  "#8a4b18",
+  "#08647a",
+];
 function Calendar({ ctx, modal }) {
-  const { t, d, today, go, close } = ctx;
+  const { t, d, today, go, close, open } = ctx;
   const [day, select] = useState(modal.day || today),
-    [selected, set] = useState(null);
-  const first = day.slice(0, 7) + "-01",
-    after = shiftMonth(first, 1);
-  const holiday = holidays(+day.slice(0, 4));
-  const events = plans(d, first, after, true);
-  const visits = list(d.visits).map((a) => ({
-    ...a,
-    when: stamp(a.start),
-    finished: true,
-  }));
-  if (d.active)
-    visits.push({ ...d.active, when: stamp(d.active.start), current: true });
-  const all = [...events, ...visits].sort((a, b) =>
-    a.when.localeCompare(b.when),
-  );
-  const on = (date) => all.filter((a) => a.when.startsWith(date));
-  const offset = (new Date(first).getUTCDay() + 6) % 7;
-  const locale = t("hu-HU", "de-AT");
+    [selected, set] = useState(null),
+    [weekly, week] = useState(false);
+  const [from, setFrom] = useState("06:00"),
+    [need, setNeed] = useState("60"),
+    [buffer, setBuffer] = useState("0");
+  const first = weekly ? weekStart(day) : day.slice(0, 7) + "-01",
+    after = weekly ? shiftDay(first, 7) : shiftMonth(first, 1);
   const days = Array.from(
     { length: (Date.parse(after) - Date.parse(first)) / 86400000 },
     (_, i) => shiftDay(first, i),
   );
+  const offset = (new Date(first).getUTCDay() + 6) % 7;
+  const locale = t("hu-HU", "de-AT");
+  const all = schedule(d, first, shiftDay(after, 1));
+  const durationOK =
+    Number.isInteger(+need) &&
+    +need >= 1 &&
+    +need <= 1440 &&
+    Number.isInteger(+buffer) &&
+    +buffer >= 0 &&
+    +buffer <= 1440;
+  const on = (date) => all.filter((a) => a.when.startsWith(date));
+  const places = list(d.places);
+  const ids = [
+    ...new Set([...places.map((p) => p.id), ...all.map((a) => a.parent)]),
+  ];
+  const visible = ids.filter((k) =>
+    all.some((a) => a.parent === k && a.when >= first && a.when < after),
+  );
+  function badge(k) {
+    const idx = ids.indexOf(k);
+    return (
+      <b
+        key={k}
+        className="place-badge"
+        style={{ backgroundColor: palette[idx % palette.length] }}
+      >
+        {idx + 1}
+      </b>
+    );
+  }
+  const holiday = (date) => holidays(+date.slice(0, 4))[date];
   const status = (a) =>
     a.finished
       ? t("Elvégezve", "Erledigt")
@@ -358,8 +439,6 @@ function Calendar({ ctx, modal }) {
             : a.original !== a.at
               ? t("Áthelyezett", "Verschoben")
               : t("Tervezett", "Geplant");
-  const color = (a) =>
-    a.exception ? "cancelled" : a.finished || a.current ? "visited" : "planned";
   if (selected)
     return (
       <Appointment
@@ -369,125 +448,287 @@ function Calendar({ ctx, modal }) {
         select={select}
       />
     );
+  const add = (at, minutes) =>
+    places.length
+      ? set({ parent: modal.pid || places[0].id, at, minutes })
+      : open({ kind: "entry", k: "places", at, minutes });
+  function agenda(date) {
+    const entries = on(date),
+      h = holiday(date);
+    const windows = !durationOK
+      ? []
+      : gaps(
+          all,
+          date,
+          minute(from || "06:00"),
+          Number(need),
+          Number(buffer) || 0,
+        );
+    return (
+      <div
+        key={date}
+        className={"agenda" + (date === today ? " is-today" : "")}
+        data-date={date}
+      >
+        <div className="row">
+          <h3>
+            {new Date(date + "T12:00").toLocaleDateString(locale, {
+              weekday: "long",
+              month: "short",
+              day: "numeric",
+            })}
+          </h3>
+          <button
+            className="add-slot"
+            aria-label={t("Új időpont", "Neuer Termin") + " " + date}
+            onClick={() => add(date + "T09:00")}
+          >
+            <Plus />
+            {!weekly && t("Új időpont", "Neuer Termin")}
+          </button>
+        </div>
+        {h && <p className="holiday">{t(...h)} · AT</p>}
+        {entries.map((a) => {
+          const clash =
+            !a.finished && all.some((b) => a !== b && overlaps(a, b));
+          const end = stamp(a.until);
+          return (
+            <button
+              key={(a.key || a.id) + a.when}
+              disabled={a.archived}
+              className="event full"
+              onClick={() => {
+                if (a.finished || a.current) {
+                  close();
+                  go(
+                    a.finished
+                      ? { tab: 2, vid: a.id }
+                      : { tab: 1, pid: a.parent },
+                  );
+                } else set(a);
+              }}
+            >
+              {badge(a.parent)}
+              <span>
+                {a.place}
+                <small>
+                  {a.when.slice(11)}
+                  {!a.exception &&
+                    "–" +
+                      end.slice(11) +
+                      (end.slice(0, 10) !== date ? " (+1)" : "")}{" "}
+                  · {status(a)}
+                  {a.reason && " · " + a.reason}
+                </small>
+                {clash && (
+                  <strong className="danger">
+                    {t("Időpontütközés", "Überschneidung")}
+                  </strong>
+                )}
+              </span>
+              <ChevronRight />
+            </button>
+          );
+        })}
+        {!entries.length && date < today && (
+          <small>{t("Nincs bejegyzés", "Keine Einträge")}</small>
+        )}
+        {date >= today && (
+          <div className="free-list">
+            <small>
+              {!durationOK
+                ? t("Ellenőrizd a perceket", "Minuten prüfen")
+                : windows.length
+                  ? t("Szabad", "Frei")
+                  : t("Nincs elég szabad idő", "Kein passendes Zeitfenster")}
+            </small>
+            {windows.map((w) => (
+              <button key={w.at} onClick={() => add(w.at, Number(need))}>
+                {w.at.slice(11)}–{w.end}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="planner">
       <div className="row">
         <h2>{t("Naptár", "Kalender")}</h2>
         <button onClick={() => select(today)}>{t("Ma", "Heute")}</button>
       </div>
+      <div className="modes">
+        {[t("Hónap", "Monat"), t("Hét", "Woche")].map((s, i) => (
+          <button
+            key={s}
+            aria-pressed={weekly === !!i}
+            onClick={() => week(!!i)}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
       <div className="row month-head">
         <button
-          aria-label={t("Előző hónap", "Vormonat")}
-          onClick={() => select(shiftMonth(first, -1))}
+          aria-label={
+            weekly ? t("Előző hét", "Vorwoche") : t("Előző hónap", "Vormonat")
+          }
+          onClick={() =>
+            select(weekly ? shiftDay(day, -7) : shiftMonth(first, -1))
+          }
         >
           <ChevronLeft />
         </button>
         <b>
-          {new Date(first + "T12:00").toLocaleDateString(locale, {
-            month: "long",
-            year: "numeric",
-          })}
+          {weekly
+            ? new Intl.DateTimeFormat(locale, {
+                month: "short",
+                day: "numeric",
+                year: "numeric",
+              }).formatRange(
+                new Date(first + "T12:00"),
+                new Date(days.at(-1) + "T12:00"),
+              )
+            : new Date(first + "T12:00").toLocaleDateString(locale, {
+                month: "long",
+                year: "numeric",
+              })}
         </b>
         <button
-          aria-label={t("Következő hónap", "Folgemonat")}
-          onClick={() => select(after)}
-        >
-          <ChevronRight />
-        </button>
-      </div>
-      <div className="days">
-        {t(
-          ["H", "K", "Sze", "Cs", "P", "Szo", "V"],
-          ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
-        ).map((w) => (
-          <b key={w}>{w}</b>
-        ))}
-        {days.map((date, i) => (
-          <button
-            key={date}
-            style={i === 0 ? { gridColumn: offset + 1 } : undefined}
-            className={
-              (date === today ? "now " : "") + (holiday[date] ? "holiday" : "")
-            }
-            aria-label={date}
-            aria-pressed={day === date}
-            onClick={() => select(date)}
-          >
-            {i + 1}
-            <span>
-              {[...new Set(on(date).map(color))].map((s) => (
-                <i key={s} className={s} />
-              ))}
-            </span>
-          </button>
-        ))}
-      </div>
-      <small className="legend">
-        <i className="visited" />
-        {t("Munka", "Arbeit")}
-        <i className="planned" />
-        {t("Terv", "Termin")}
-        <i className="cancelled" />
-        {t("Változás", "Änderung")}
-      </small>
-      <h3>{local(day, t)}</h3>
-      {holiday[day] && <p className="holiday">{t(...holiday[day])} · AT</p>}
-      {on(day).map((a) => (
-        <button
-          key={(a.key || a.id) + a.when}
-          disabled={a.archived}
-          className="event full"
-          onClick={() => {
-            if (a.finished || a.current) {
-              close();
-              go(
-                a.finished ? { tab: 2, vid: a.id } : { tab: 1, pid: a.parent },
-              );
-            } else set(a);
-          }}
-        >
-          <i className={color(a)} />
-          <b>{a.when.slice(11)}</b>
-          <span>
-            {a.place}
-            <small>
-              {status(a)} {a.reason && " · " + a.reason}
-            </small>
-          </span>
-          <ChevronRight />
-        </button>
-      ))}
-      {!on(day).length && (
-        <p>
-          {t("Erre a napra nincs bejegyzés.", "Keine Einträge für diesen Tag.")}
-        </p>
-      )}
-      {list(d.places).length > 0 && (
-        <button
-          className="primary full"
-          onClick={() =>
-            set({
-              parent: modal.pid || list(d.places)[0].id,
-              at: day + "T09:00",
-            })
+          aria-label={
+            weekly
+              ? t("Következő hét", "Folgewoche")
+              : t("Következő hónap", "Folgemonat")
           }
+          onClick={() => select(weekly ? shiftDay(day, 7) : after)}
         >
-          <Plus />
-          {t("Új időpont", "Neuer Termin")}
+          <ChevronRight />
         </button>
+      </div>
+      {!weekly && (
+        <>
+          <div className="days">
+            {t(
+              ["H", "K", "Sze", "Cs", "P", "Szo", "V"],
+              ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+            ).map((w) => (
+              <b key={w}>{w}</b>
+            ))}
+            {days.map((date, i) => {
+              const items = on(date),
+                keys = [
+                  ...new Set(
+                    items.filter((a) => !a.exception).map((a) => a.parent),
+                  ),
+                ];
+              return (
+                <button
+                  key={date}
+                  style={i === 0 ? { gridColumn: offset + 1 } : undefined}
+                  className={
+                    (date === today ? "now " : "") +
+                    (holiday(date) ? "holiday" : "")
+                  }
+                  aria-label={date}
+                  title={items
+                    .map((a) => a.place + " " + a.when.slice(11))
+                    .join(", ")}
+                  aria-pressed={day === date}
+                  onClick={() => select(date)}
+                >
+                  {i + 1}
+                  {items.some((a) => a.exception) && <em>•</em>}
+                  <span>
+                    {keys.slice(0, 6).map(badge)}
+                    {keys.length > 6 && <b>+</b>}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="places-key">
+            {visible.map((k) => (
+              <span key={k}>
+                {badge(k)}
+                {d.places[k]?.hu || all.find((a) => a.parent === k)?.place}
+              </span>
+            ))}
+            {all.some((a) => a.exception) && (
+              <span>• {t("Változás", "Änderung")}</span>
+            )}
+          </div>
+        </>
       )}
+      <details className="availability">
+        <summary>
+          {t("Szabad idő keresése", "Freie Zeiten suchen")} · {need || 60}{" "}
+          {t("perc", "Min.")}
+        </summary>
+        <div>
+          <label>
+            {t("Ettől", "Ab")}
+            <input
+              type="time"
+              value={from}
+              onChange={(e) => setFrom(e.target.value)}
+            />
+          </label>
+          <label>
+            {t("Munka (perc)", "Arbeit (Min.)")}
+            <input
+              type="number"
+              min="1"
+              max="1440"
+              inputMode="numeric"
+              value={need}
+              onChange={(e) => setNeed(e.target.value)}
+            />
+          </label>
+          <label>
+            {t("Út (perc)", "Fahrt (Min.)")}
+            <input
+              type="number"
+              min="0"
+              max="1440"
+              inputMode="numeric"
+              value={buffer}
+              onChange={(e) => setBuffer(e.target.value)}
+            />
+          </label>
+        </div>
+        <small>
+          {t(
+            "A megadott kezdéstől éjfélig keresek. Az útidőt minden munka előtt és után szabadon hagyom. A tervezett idő hiányában 60 perccel számolok.",
+            "Suche von der Startzeit bis Mitternacht. Fahrtzeit vor und nach jedem Termin. Ohne Zeitplan rechne ich mit 60 Minuten.",
+          )}
+        </small>
+      </details>
+      {(weekly ? days : [day]).map(agenda)}
     </div>
   );
 }
 function Appointment({
-  ctx: { d, t, edit, go, close, on },
+  ctx: { d, t, edit, go, close, on, open },
   slot,
   back,
   select,
 }) {
   const existing = !!slot.key;
   const [action, change] = useState(slot.cancelled ? "cancel" : "move");
-  const p = d.places[slot.parent],
+  const [parentId, choose] = useState(slot.parent),
+    [atTime, setTime] = useState(slot.at),
+    [length, setLength] = useState(slot.minutes || "");
+  const minutes = Number(length) || minutesFor(d, { parent: parentId });
+  const busy =
+    action === "move" &&
+    atTime &&
+    Number.isFinite(minutes) &&
+    minutes > 0 &&
+    minutes <= 100000
+      ? conflicts(d, { ...slot, parent: parentId, at: atTime, minutes })
+      : [];
+  const p = d.places[parentId],
     old = d.appointments[slot.key];
   function update(value) {
     edit((x) => {
@@ -512,7 +753,9 @@ function Appointment({
         <button onClick={back}>{t("Vissza", "Zurück")}</button>
         <h2>{p.hu}</h2>
         <p>{slotLabel(slot.at, t)}</p>
-        {on("ics") && !slot.cancelled && <Export p={p} t={t} slot={slot} />}
+        {on("ics") && !slot.cancelled && (
+          <Export d={d} p={p} t={t} slot={slot} />
+        )}
       </>
     );
   function submit(e) {
@@ -523,7 +766,13 @@ function Appointment({
       at = action === "cancel" ? original : f.at;
     const key = slot.key || id();
     if (!Number.isFinite(+new Date(at))) return;
-    if (action === "move" && existing && !slot.extra && at === original) {
+    if (
+      action === "move" &&
+      existing &&
+      !slot.extra &&
+      at === original &&
+      !length
+    ) {
       if (
         old &&
         confirm(
@@ -550,7 +799,18 @@ function Appointment({
           "Dieser Termin ist schon eingetragen.",
         ),
       );
+    if (
+      busy.length &&
+      !confirm(
+        t(
+          "Másik munkával ütközik. Mégis mented?",
+          "Überschneidung mit einem anderen Termin. Trotzdem speichern?",
+        ),
+      )
+    )
+      return;
     update({
+      minutes: Number(length) || undefined,
       key,
       id: key,
       parent,
@@ -590,7 +850,11 @@ function Appointment({
       ) : (
         <label>
           {t("Munkahely", "Arbeitsort")}
-          <select name="parent" defaultValue={p.id}>
+          <select
+            name="parent"
+            value={parentId}
+            onChange={(e) => choose(e.target.value)}
+          >
             {list(d.places).map((a) => (
               <option key={a.id} value={a.id}>
                 {a.hu}
@@ -605,10 +869,52 @@ function Appointment({
           <input
             type="datetime-local"
             name="at"
-            defaultValue={slot.at}
+            value={atTime}
+            onChange={(e) => setTime(e.target.value)}
             required
           />
         </label>
+      )}
+      {action === "move" && (
+        <label>
+          {t("Időtartam (perc)", "Dauer (Min.)")}
+          <input
+            name="minutes"
+            type="number"
+            inputMode="numeric"
+            min="1"
+            max="1440"
+            placeholder={String(minutesFor(d, { parent: parentId }))}
+            value={length}
+            onChange={(e) => setLength(e.target.value)}
+          />
+        </label>
+      )}
+      {!!busy.length && (
+        <p className="warn">
+          {t("Időpontütközés", "Überschneidung")} ·{" "}
+          {busy.map((a) => a.place + " " + a.when.slice(11)).join(", ")}
+        </p>
+      )}
+      {!existing && (
+        <button
+          type="button"
+          className="soft full"
+          onClick={() =>
+            open({
+              kind: "entry",
+              k: "places",
+              at: atTime,
+              minutes: Number(length) || undefined,
+            })
+          }
+        >
+          <Plus />
+          {t(
+            "Új munkahely erre az időpontra",
+            "Neuer Arbeitsort für diesen Termin",
+          )}
+        </button>
       )}
       <label>
         {existing ? t("Indok", "Grund") : t("Megjegyzés", "Anmerkung")}
@@ -616,7 +922,7 @@ function Appointment({
       </label>
       <button className="primary full">{t("Mentés", "Speichern")}</button>
       {on("ics") && existing && !slot.cancelled && (
-        <Export p={p} t={t} slot={slot} />
+        <Export d={d} p={p} t={t} slot={slot} />
       )}
       {old && (
         <button
