@@ -19,11 +19,20 @@ Magyar és német nyelvű takarítási napló. A GitHub Pages webhely forrása a
 - A heti és havi feladatok az utolsó teljesítés után hét nappal, illetve egy hónappal válnak esedékessé. Hónap végén szükség esetén a rövidebb hónap utolsó napja számít. Az egyszeri feladat az adott alkalomra szól. A „Kimaradt” gombbal a következő látogatásra viheted át.
 - A Továbbiak → Munkahelysablonok alatt a lakás, iroda és lépcsőház mintáit szerkesztheted. A változtatás az új munkahelyekre vonatkozik. A helyiség adatlapjáról az állandó feladatokat a helyiséggel együtt másolhatod másik munkahelyre.
 
+## 3. szakasz – Munkahelyi adatok és német kommunikáció
+
+- A munkahelyen az Adatok gombbal módosíthatod a címet, a kapcsolattartót, a hívható számot, a fontos tudnivalókat és a zárási ellenőrzőlistát. A címre koppintva a cím átkerül az Apple Térképekhez. A zárási pipák látogatásonként külön mentődnek.
+- A Kulcsok alatt rögzítheted az átvételt és a visszaadást. A Beszerzés alatt felírt tételeket és a nálad lévő kulcsokat a Továbbiak menüben munkahelyenként összesítve látod. A lezárt tételek az előzményekben maradnak.
+- A helyiség Fotók gombjánál vagy egy elmentett jegyzet kameraikonjánál választhatsz képet. Az app helyben újrakódolja JPEG-ként, legfeljebb 1280 képpontos hosszabbik oldallal. Az eredeti képet őrizd meg külön. A csatolmányok a saját, sorjogosultsággal védett naplóban vannak, így az offline másolat és a JSON-mentés is tartalmazza őket. A napló minden módosításkor egészben szinkronizálódik. Ezért a kódolt képekhez összesen 4 MB-os keretet használunk. A napló és az export személyes adatokat tartalmazhat. A helyiség vagy jegyzet törlése a hozzá tartozó fotókat is eltávolítja.
+- Jegyzethez a Diktálás magyarul gomb vagy a magyar billentyűzet mikrofonja használható. A hangfeldolgozás szolgáltatója a készüléktől függ. A felolvasáshoz német hang szükséges.
+- A Mázli és a Továbbiak menüből is eléred a német mondatokat és az üzenetfordítót. Az ismert kifejezések helyben fordíthatók. Ismeretlen német üzenetet csak külön jóváhagyás után kap a MyMemory. A magyar tudnivalók és bevásárlási tételek az alkalmazás meglévő automatikus fordítási beállítását követik. Bizalmas adatot ne írj fordításra szánt mezőbe. A cím, a kapcsolattartó, a telefonszám, a kulcsok és a képek külön mezőit az app nem küldi fordításra.
+- A lezárt látogatás összegzésénél készül a német munkalap. A munkahely Helyettesítés gombjával magyar vagy német lapot készíthetsz. Minden megnyitáskor külön kell engedélyezni a telefonszámot és a nálad lévő kulcsokat. Ellenőrizd az előnézetet, mert a szabad szövegben szereplő adatokat az app nem szűri ki, és hiányzó fordításnál az eredeti szöveget használja.
+
 ## Adatmodell
 
 A v1 napló egy verziószámmal védett JSON dokumentum. Az azonosítók a rendezéstől függetlenek. A látogatás saját másolatban őrzi a munkahely nevét, a helyiségeket, teendőket és időszakaszokat. A kézi jelenléti sor is látogatás. Az eltérő szerkesztések külön változatként maradnak meg. A visszatöltés új azonosítóval választja el az előző állapotot.
 
-Az időpontok, sablonok és pakolólisták a meglévő naplóban vannak. A későbbi bővítések számára külön hely van a kapcsolatoknak, kulcsoknak, mellékleteknek, mondatoknak, kifizetéseknek, kiadásoknak és beállításoknak. A tervezett fotók külön védett tárhelyre kerülnek, a napló azonosítókat tárol majd. A PDF kizárólag a jelenléti oszlopokat használja.
+Az időpontok, sablonok, pakolólisták, kapcsolatok, kulcsok, mellékletek és mondatok a meglévő naplóban vannak. A bevásárlási tételek a settings gyűjteményben saját azonosítót és stock jelölést kapnak. A pénzügyi adatoknak fenntartott mezők egyik PDF-be sem kerülnek bele. A frissítéshez nem kell új SQL-parancsot futtatni.
 
 ## Fejlesztés
 

@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node tests/dictionary.mjs && node tests/db.mjs && node tests/planning.mjs && node tests/browser.cjs && node tests/browser.cjs --planning",
+    "test": "node tests/dictionary.mjs && node tests/db.mjs && node tests/planning.mjs && node tests/browser.cjs && node tests/browser.cjs --planning && node tests/browser.cjs --office",
     "build": "node build.mjs"
   },
   "repository": {

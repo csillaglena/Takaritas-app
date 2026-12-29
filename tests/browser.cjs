@@ -80,7 +80,7 @@ async function browser(width, height) {
   let ctx = await b.newContext({ viewport: { width, height } });
   ctx.on("page", (page) => {
     page.setDefaultTimeout(15000);
-    page.on("pageerror", (e) => console.log(e.message));
+    page.on("pageerror", (e) => console.log(e.stack));
   });
   let x = await ctx.newPage();
   await x.goto(url);
@@ -152,6 +152,20 @@ async function checkMazli(page, place) {
 async function run() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   url = "http://127.0.0.1:" + server.address().port;
+  if (process.argv.includes("--office")) {
+    const { blank } = await import("../src/model.mjs");
+    for (const width of [390, 1366]) {
+      row = { rev: 0, data: blank() };
+      row.data.places.p = { id: "p", hu: "Minta", next: "", order: 0 };
+      row.data.rooms.r = { id: "r", hu: "Konyha", parent: "p", order: 0 };
+      row.data.tasks.a = { id: "a", hu: "Porszívózás", parent: "r", order: 0 };
+      row.data.tasks.b = { id: "b", hu: "Felmosás", parent: "r", order: 1 };
+      p = await browser(width, 844);
+      await require("./phase3.cjs")(p, out, synced, () => row.data);
+      await p.context().close();
+    }
+    return;
+  }
   if (process.argv.includes("--planning")) {
     const { blank } = await import("../src/model.mjs");
     for (const width of [390, 1366]) {

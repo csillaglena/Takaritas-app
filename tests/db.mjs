@@ -36,6 +36,27 @@ await assert.rejects(
   db.query("update cleaning set owner=null"),
   /permission denied/,
 );
+// Images share the owner's protected row. Exercise both read and write as a second user.
+const photoDoc = blank();
+photoDoc.attachments.pic = {
+  id: "pic",
+  parent: "room",
+  src: "data:image/jpeg;base64,/9j/2Q==",
+};
+await db.query("update cleaning set data=$1", [JSON.stringify(photoDoc)]);
+assert.deepEqual(
+  (await db.query("select data from cleaning")).rows[0].data,
+  photoDoc,
+);
+await db.exec("set test.uid='00000000-0000-0000-0000-000000000002'");
+assert.equal(
+  (await db.query("select data->'attachments' from cleaning")).rows.length,
+  0,
+);
+assert.equal(
+  (await db.query("update cleaning set data=null returning rev")).rows.length,
+  0,
+);
 await db.close();
 let base = blank(),
   a = blank(),

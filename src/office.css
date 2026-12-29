@@ -1,0 +1,93 @@
+.permanent,
+.office-actions a,
+.office-check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.permanent {
+  border-radius: 16px;
+  background: #fff2d6;
+  color: #643d09;
+  padding: 14px 18px;
+  margin: 12px 0;
+  white-space: pre-wrap;
+}
+.permanent svg,
+.office-actions svg {
+  flex-shrink: 0;
+}
+.office-actions a {
+  padding: 10px 4px;
+  color: var(--purple);
+  font-weight: 700;
+}
+.office-actions > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+}
+.office-actions button {
+  flex-direction: column;
+  padding: 10px 2px;
+  font-size: 13px;
+  background: #f4f1ff;
+  overflow-wrap: anywhere;
+}
+.office-actions button svg {
+  width: 20px;
+}
+@media (max-width: 440px) {
+  .office-actions > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .office-actions button {
+    flex-direction: row;
+  }
+}
+.office-check {
+  margin: 0;
+  min-height: 44px;
+  cursor: pointer;
+  font-size: 16px;
+}
+.office-check input {
+  flex: 0 0 21px;
+  width: 21px;
+  height: 21px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--purple);
+}
+[role="dialog"] fieldset {
+  margin: 14px 0;
+  border: 1px solid #dcd9e8;
+  border-radius: 16px;
+}
+[role="dialog"] textarea {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  min-height: 90px;
+  padding: 12px;
+  font: inherit;
+  font-weight: 500;
+  font-size: 16px;
+  color: inherit;
+  border: 1px solid #dcd9e8;
+  border-radius: 14px;
+}
+.office-record {
+  padding: 12px 0;
+  border-top: 1px solid #e6e3ef;
+  overflow-wrap: anywhere;
+}
+.office-record > div:not(.row) {
+  white-space: pre-wrap;
+}
+.office-photo {
+  width: 100%;
+  border-radius: 14px;
+}
