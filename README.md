@@ -15,9 +15,16 @@ Magyar és német nyelvű takarítási napló. A GitHub Pages webhely forrása a
 
 - A kezdőlap Ma részén az aznapi nyitott időpontok és a pakolólista látszik. A munkahely „Mit vigyek?” gombjával adhatsz hozzá tételeket. A pipák az adott napra szólnak.
 - Az ismétlést a munkahely szerkesztésekor állíthatod be. A „2 naponta” a kezdőnaptól minden második naptári napra ütemez. A „Péntek, szombat, vasárnap” mindhárom napra, a „Hétvége” szombatra és vasárnapra tesz egy-egy időpontot a megadott időben, a kezdőnaptól számítva. A Naptárban egyetlen időpontot is áthelyezhetsz vagy lemondhatsz indoklással. A többi alkalom a helyén marad. A havi nézet a teljesített munkákat és Ausztria országos ünnepnapjait is jelzi.
-- A Naptárba mentés egyetlen eseményt ad át ICS-fájlként, egyórás időtartammal és 30 perccel korábbi emlékeztetővel. A telefonon jóvá kell hagyni az importálást. Ha később módosítod az időpontot, a telefon naptárát külön frissítsd.
+- A Naptárba mentés egyetlen eseményt ad át ICS-fájlként, a megadott időtartammal (ennek hiányában 60 perccel) és 30 perccel korábbi emlékeztetővel. A telefonon jóvá kell hagyni az importálást. Ha később módosítod az időpontot, a telefon naptárát külön frissítsd.
 - A heti és havi feladatok az utolsó teljesítés után hét nappal, illetve egy hónappal válnak esedékessé. Hónap végén szükség esetén a rövidebb hónap utolsó napja számít. Az egyszeri feladat az adott alkalomra szól. A „Kimaradt” gombbal a következő látogatásra viheted át.
 - A Továbbiak → Munkahelysablonok alatt a Lakás, Ház, Iroda, Lépcsőház, Étterem és Praxis sablonokat szerkesztheted. A változtatás az új munkahelyekre vonatkozik. A helyiség adatlapjáról az állandó feladatokat a helyiséggel együtt másolhatod másik munkahelyre.
+
+### Heti beosztás és szabad idő
+
+- A munkahely szerkesztésénél az Ismétlődés menüben a hét bármely napját kiválaszthatod. A kezdődátum utáni első megfelelő napon indul a sorozat, a kezdőnapot is beleértve. Egyetlen vasárnap kihagyásához a naptárban az adott alkalmat mondd le. A kétnapos ismétlődés a kezdőnaphoz igazodik, így a hétfővel kezdődő hetekben felváltva három és négy alkalmat kapsz.
+- A Naptár havi nézetében a színes számokat a naptár alatti névsor azonosítja. A Hét nézetben a nyilakkal lapozhatsz a hétfőtől vasárnapig tartó hetek között. Az áthelyezett eredeti és a lemondott időpont nem foglal helyet.
+- A Szabad idő keresése résznél állítsd be a legkorábbi kezdést, a munka hosszát és az utazási időt. A zöld gombok a választott kezdéstől éjfélig a napló alapján szabad idősávokat mutatják. A keresés a megadott utazási időt minden meglévő munka előtt és után kihagyja. A lefoglalt időt az adott alkalom időtartama, ennek hiányában a munkahely tervezett ideje, végül 60 perces becslés adja. A keresés nem olvassa a telefon külső naptárait.
+- Zöld időszakra koppintva a kezdést módosíthatod, és meglévő vagy új munkahelyhez is rögzítheted az időpontot. Az egyszeri időtartamot az óradíjas becslés és a naptárexport is figyelembe veszi. Az új sorozat szerkesztésekor az első alkalomnál ellenőrizzük az ütközést. A további átfedések a naptárban látszanak.
 
 ## 3. szakasz – Munkahelyi adatok és német kommunikáció
 

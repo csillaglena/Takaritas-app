@@ -205,3 +205,168 @@ div.holiday {
     width: 42px;
   }
 }
+.planner .modes {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: #eeeaff;
+}
+.modes button {
+  flex: 1;
+  min-height: 38px;
+  padding: 4px 8px;
+}
+.modes [aria-pressed="true"] {
+  background: white;
+  box-shadow: 0 2px 6px #3725671c;
+}
+.dark .modes {
+  background: #171423;
+}
+.dark .modes [aria-pressed="true"] {
+  background: #4a3e6e;
+}
+.planner .days {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.planner .days button {
+  position: relative;
+  min-height: 51px;
+  gap: 1px;
+}
+.planner .days button em {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  color: #ed8934;
+}
+.planner .days button span {
+  min-height: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1px;
+}
+.planner .place-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 21px;
+  height: 21px;
+  border-radius: 7px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  flex: none;
+}
+.days button .place-badge {
+  min-width: 14px;
+  height: 15px;
+  font-size: 11px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #ffffff90;
+}
+.places-key,
+.places-key span,
+.free-list {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.places-key {
+  font-size: 14px;
+  gap: 6px 12px;
+  overflow-wrap: anywhere;
+}
+.places-key span {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+.agenda {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+.agenda .row h3 {
+  margin: 0;
+}
+.agenda .add-slot {
+  padding: 6px 8px;
+  min-height: 39px;
+  font-size: 15px;
+}
+.agenda .event {
+  gap: 9px;
+  padding: 10px 0;
+}
+.agenda .event small {
+  display: block;
+}
+.free-list button {
+  font-size: 14px;
+  background: #e1f6ed;
+  color: #125b49;
+  padding: 7px 10px;
+  min-height: 38px;
+}
+.dark .free-list button {
+  background: #164f43;
+  color: #c5ffed;
+}
+.free-list {
+  margin: 4px 0 6px;
+}
+.availability > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.availability label {
+  margin: 0;
+  font-size: 13px;
+}
+.availability input {
+  padding: 5px;
+  width: 100%;
+  min-width: 0;
+}
+.availability small {
+  display: block;
+  margin: 10px 0;
+}
+.planner .month-head {
+  text-align: center;
+}
+.planner .month-head b {
+  font-size: 16px;
+}
+.planner .is-today h3 {
+  color: var(--purple);
+}
+.large .availability > div {
+  grid-template-columns: 1fr;
+}
+.large .availability label,
+.large .places-key {
+  font-size: 18px;
+}
+
+.planner .days button span {
+  width: 100%;
+  align-content: center;
+}
+.planner .agenda h3 {
+  font-size: 17px;
+}
+.planner .agenda .add-slot {
+  flex: none;
+}
+.large .planner .agenda .row {
+  flex-wrap: wrap;
+}
+.planner .days button[aria-pressed="true"]:hover {
+  background: #6547cd;
+  color: white;
+}

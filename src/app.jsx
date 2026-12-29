@@ -858,7 +858,7 @@ function Work({ user }) {
       </section>
     );
   }
-  function editor({ k, r, parent }) {
+  function editor({ k, r, parent, at, minutes }) {
     let entries = list(d[k], parent),
       index = entries.findIndex((a) => a.id === r?.id),
       isPlace = k === "places",
@@ -883,6 +883,11 @@ function Work({ user }) {
         data.de =
           (f.de !== german(r) || r?.hu === hu ? f.de.trim() : "") || lookup(hu);
       if (isPlace) {
+        if (
+          f.planMinutes === "" &&
+          !confirm(t("Törlöd a tervezett időt?", "Geplante Zeit löschen?"))
+        )
+          return;
         data.next = f.next;
         data.interval = Number(
           f.interval ?? (f.next && !on("repeat") ? r?.interval || 0 : 0),
@@ -942,6 +947,18 @@ function Work({ user }) {
           return;
         }
         x[k][key] = data;
+        if (isPlace && f.planMinutes !== undefined) {
+          const ref = "plan-" + key,
+            plan = x.settings[ref];
+          if ((plan?.minutes || null) !== (Number(f.planMinutes) || null)) {
+            for (const visit of list(x.visits, key)) rememberTerms(x, visit);
+            x.settings[ref] = {
+              ...plan,
+              id: ref,
+              minutes: Number(f.planMinutes) || null,
+            };
+          }
+        }
         if (attendance) {
           if (r && r.parent !== data.parent && x.payments[key])
             delete x.payments[key].terms;
@@ -1025,7 +1042,7 @@ function Work({ user }) {
         </label>
         {on("voice") && (k === "notes" || attendance) && <Dictate t={t} />}
         {isPlace ? (
-          <PlaceFields ctx={ctx} r={r} />
+          <PlaceFields ctx={ctx} r={r} at={at} minutes={minutes} />
         ) : (
           <label>
             Deutsch

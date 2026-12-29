@@ -76,15 +76,18 @@ export function monthly(d, month, today) {
   }
   const start = from > today ? from : today;
   for (const p of list(d.places)) {
-    const count = start < to ? occurrences(d, p, start, to).length : 0;
+    const slots = start < to ? occurrences(d, p, start, to) : [];
+    const count = slots.length;
     if (!count) continue;
     const terms = plan(d, p.id);
     const ms = terms.minutes
       ? terms.minutes * 60000
       : avg(list(d.visits, p.id).map((netValue) => net(netValue)));
-    const value = cost(terms, ms);
-    if (value == null) missing += count;
-    else future += value * count;
+    for (const slot of slots) {
+      const value = cost(terms, slot.minutes ? slot.minutes * 60000 : ms);
+      if (value == null) missing++;
+      else future += value;
+    }
     planned += count;
   }
   if (d.active && dayOf(d.active.start).startsWith(month)) {
