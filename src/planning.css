@@ -475,3 +475,18 @@ div.holiday {
   gap: 7px;
   overflow-wrap: anywhere;
 }
+.week-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+.week-choices button {
+  font-size: 14px;
+  padding: 8px 4px;
+  min-height: 44px;
+}
+.flex-job + .flex-job {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
