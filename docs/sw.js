@@ -1,4 +1,4 @@
-const name = "ragyogo-562b2bd93354",
+const name = "ragyogo-4f248febb87c",
   files = [
     "./",
     "index.html",

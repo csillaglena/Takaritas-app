@@ -61,6 +61,27 @@ module.exports = async function (p, out, sun, sync, data) {
     .waitFor();
   await shot("legend");
   await d.locator(":scope > .icon").click();
+  await click("Naptár");
+  await key.click();
+  await click("Időpont és ismétlődés", d);
+  assert.equal(await field("hu").inputValue(), "Minta D");
+  await d.locator(":scope > .icon").click();
+  await click("Naptár");
+  await click("Hét", d);
+  await d.getByRole("button", { name: "Következő hét" }).click();
+  const quick = d.locator(".week-choices button");
+  const shift = (n) =>
+    new Date(Date.parse(sun) - 86400000 * n).toISOString().slice(0, 10);
+  await quick.first().click();
+  assert.equal(await field("at").inputValue(), shift(2) + "T10:45");
+  await click("Mentés", d);
+  await d.locator(".week-choices button:disabled").first().waitFor();
+  await quick.last().click();
+  assert.equal(await field("at").inputValue(), shift(1) + "T10:45");
+  await click("Mentés", d);
+  await d.locator(".week-choices button:last-child:disabled").waitFor();
+  await shot("flexible");
+  await d.locator(":scope > .icon").click();
   await click("DE");
   await click("Kalender");
   await click("Woche", d);

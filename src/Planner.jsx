@@ -157,6 +157,30 @@ export function Tools({ ctx: { t, open, on } }) {
     </section>
   );
 }
+const repeatOptions = [
+  [0, "Nincs", "Keine"],
+  [1, "Naponta", "Täglich"],
+  [2, "2 naponta", "Alle 2 Tage"],
+  [ALTERNATE_PLUS_WEEKEND, "2 naponta + P, Szo, V", "Alle 2 Tage + Fr, Sa, So"],
+  [7, "Hetente", "Wöchentlich"],
+  ...weeklyDays.map(([key, , hu, de]) => [key, hu, de]),
+  [LONG_WEEKEND, "Péntek, szombat, vasárnap", "Freitag, Samstag, Sonntag"],
+  [
+    WEEKEND,
+    "Hétvége (szombat és vasárnap)",
+    "Wochenende (Samstag und Sonntag)",
+  ],
+  [14, "Kéthetente", "Alle zwei Wochen"],
+  [21, "Háromhetente", "Alle drei Wochen"],
+  [28, "Négyhetente", "Alle vier Wochen"],
+  [-1, "Havonta", "Monatlich"],
+];
+function ruleLabel(p, t) {
+  const option = repeatOptions.find(([n]) => n === Number(p.interval || 0));
+  if (!p.next || !option || !p.interval)
+    return t("Nincs ismétlődés", "Keine Wiederholung");
+  return t(option[1], option[2]);
+}
 export function PlaceFields({ r, at, minutes, ctx: { t, d, on } }) {
   const [date, setDate] = useState(r?.next || at || "");
   const [interval, repeat] = useState(r?.interval || 0);
@@ -208,32 +232,7 @@ export function PlaceFields({ r, at, minutes, ctx: { t, d, on } }) {
             value={interval}
             onChange={(e) => repeat(Number(e.target.value))}
           >
-            {[
-              [0, "Nincs", "Keine"],
-              [1, "Naponta", "Täglich"],
-              [2, "2 naponta", "Alle 2 Tage"],
-              [
-                ALTERNATE_PLUS_WEEKEND,
-                "2 naponta + P, Szo, V",
-                "Alle 2 Tage + Fr, Sa, So",
-              ],
-              [7, "Hetente", "Wöchentlich"],
-              ...weeklyDays.map(([key, , hu, de]) => [key, hu, de]),
-              [
-                LONG_WEEKEND,
-                "Péntek, szombat, vasárnap",
-                "Freitag, Samstag, Sonntag",
-              ],
-              [
-                WEEKEND,
-                "Hétvége (szombat és vasárnap)",
-                "Wochenende (Samstag und Sonntag)",
-              ],
-              [14, "Kéthetente", "Alle zwei Wochen"],
-              [21, "Háromhetente", "Alle drei Wochen"],
-              [28, "Négyhetente", "Alle vier Wochen"],
-              [-1, "Havonta", "Monatlich"],
-            ].map(([n, hu, de]) => (
+            {repeatOptions.map(([n, hu, de]) => (
               <option key={n} value={n}>
                 {t(hu, de)}
               </option>
@@ -440,7 +439,18 @@ function Key({ ctx, ids, badge, all, indices, day }) {
               {badge(k)}
               <span>
                 {place?.hu || all.find((a) => a.parent === k)?.place}
-                {next && <small>{slotLabel(next.when, t)}</small>}
+                {place && (
+                  <small>
+                    {ruleLabel(place, t)}
+                    {next
+                      ? " · " + slotLabel(next.when, t)
+                      : " · " +
+                        t(
+                          "Nincs további időpont ebben a nézetben",
+                          "Kein weiterer Termin in dieser Ansicht",
+                        )}
+                  </small>
+                )}
               </span>
               <Pencil size={15} />
             </button>
@@ -453,6 +463,21 @@ function Key({ ctx, ids, badge, all, indices, day }) {
       {p && (
         <div className="round-card" key={p.id}>
           <b>{p.hu}</b>
+          <button
+            className="soft full"
+            onClick={() => ctx.open({ kind: "entry", k: "places", r: p })}
+          >
+            {t("Időpont és ismétlődés", "Termin und Wiederholung")}{" "}
+            <ChevronRight />
+          </button>
+          {preferences(d, p).flex && !!p.interval && p.next && (
+            <small>
+              {t(
+                "A heti lista mellett a beállított ismétlődés is érvényes. Egy alkalom áthelyezése csak azt a hetet érinti.",
+                "Die Wiederholung bleibt aktiv. Das Verschieben eines Termins betrifft nur diese Woche.",
+              )}
+            </small>
+          )}
           <label>
             {t("Szín", "Farbe")}
             <select
@@ -500,34 +525,67 @@ function Flexible({ ctx, day, set, badge }) {
         </strong>
       )}
       {tasks.map(({ p, job }) => (
-        <div key={p.id} className="round-line">
-          {badge(p.id)}
-          <span>
-            {p.hu}
-            <small>
-              {job
-                ? slotLabel(job.when, t)
-                : t("Még nincs beosztva", "Noch nicht geplant")}
-            </small>
-          </span>
-          {job?.finished ? (
-            <strong>✓ {t("Kész", "Fertig")}</strong>
-          ) : job?.current ? (
-            <small>{t("Folyamatban", "Läuft")}</small>
-          ) : (
-            <button
-              className="soft"
-              onClick={() =>
-                set(
-                  job || {
-                    parent: p.id,
-                    at: date + "T" + preferences(d, p).start,
-                  },
-                )
-              }
-            >
-              {job ? t("Módosítás", "Ändern") : "+ " + local(date, t)}
-            </button>
+        <div key={p.id} className="flex-job">
+          <div className="round-line">
+            {badge(p.id)}
+            <span>
+              {p.hu}
+              <small>
+                {job
+                  ? slotLabel(job.when, t)
+                  : t("Még nincs beosztva", "Noch nicht geplant")}
+              </small>
+            </span>
+            {job?.finished ? (
+              <strong>✓ {t("Kész", "Fertig")}</strong>
+            ) : job?.current ? (
+              <small>{t("Folyamatban", "Läuft")}</small>
+            ) : (
+              <button
+                className="soft"
+                onClick={() =>
+                  set(
+                    job || {
+                      parent: p.id,
+                      at: date + "T" + preferences(d, p).start,
+                    },
+                  )
+                }
+              >
+                {job ? t("Módosítás", "Ändern") : "+ " + local(date, t)}
+              </button>
+            )}
+          </div>
+          {!job?.current && !job?.finished && (!job || ctx.on("move")) && (
+            <div className="week-choices">
+              {[4, 5].map((n) => {
+                const target = shiftDay(monday, n);
+                const active = job?.when.startsWith(target);
+                return (
+                  <button
+                    key={n}
+                    className="soft"
+                    disabled={active}
+                    onClick={() =>
+                      set({
+                        ...job,
+                        parent: p.id,
+                        at:
+                          target +
+                          "T" +
+                          (job?.at.slice(11) || preferences(d, p).start),
+                      })
+                    }
+                  >
+                    {active ? "✓ " : ""}
+                    {n === 4
+                      ? t("Péntek", "Freitag")
+                      : t("Szombat", "Samstag")}{" "}
+                    · {target.slice(8)}.
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
       ))}
