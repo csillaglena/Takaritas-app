@@ -1,3 +1,4 @@
+import { colors, preferences, weekTasks, evening } from "./rounds.mjs";
 import {
   schedule,
   weekStart,
@@ -399,16 +400,210 @@ export function PlaceTools({ ctx, p, slot }) {
     </>
   );
 }
-const palette = [
-  "#5936bd",
-  "#087766",
-  "#b04915",
-  "#2660ad",
-  "#b02c69",
-  "#566714",
-  "#8a4b18",
-  "#08647a",
+const colorLabels = [
+  ["Kék", "Blau"],
+  ["Narancs", "Orange"],
+  ["Lila", "Violett"],
+  ["Zöld", "Grün"],
+  ["Rózsaszín", "Rosa"],
+  ["Türkiz", "Türkis"],
+  ["Barna", "Braun"],
+  ["Olíva", "Oliv"],
 ];
+function Key({ ctx, ids, badge, all, indices, day }) {
+  const { d, t, edit } = ctx;
+  const [chosen, choose] = useState(null);
+  const p = d.places[chosen];
+  function change(p, value) {
+    edit((x) => {
+      const key = "calendar-" + p.id;
+      x.settings[key] = { ...x.settings[key], ...value };
+    });
+  }
+  return (
+    <>
+      <h3>{t("Jelmagyarázat", "Legende")}</h3>
+      <div className="calendar-key">
+        {ids.map((k) => {
+          const place = d.places[k];
+          const next = all.find(
+            (a) =>
+              a.parent === k && !a.exception && a.when >= day && !a.finished,
+          );
+          return (
+            <button
+              key={k}
+              disabled={!place}
+              aria-expanded={chosen === k}
+              onClick={() => choose(chosen === k ? null : k)}
+            >
+              {badge(k)}
+              <span>
+                {place?.hu || all.find((a) => a.parent === k)?.place}
+                {next && <small>{slotLabel(next.when, t)}</small>}
+              </span>
+              <Pencil size={15} />
+            </button>
+          );
+        })}
+        {all.some((a) => a.exception) && (
+          <small>• {t("Változás", "Änderung")}</small>
+        )}
+      </div>
+      {p && (
+        <div className="round-card" key={p.id}>
+          <b>{p.hu}</b>
+          <label>
+            {t("Szín", "Farbe")}
+            <select
+              value={indices[p.id]}
+              onChange={(e) => change(p, { color: Number(e.target.value) })}
+            >
+              {colorLabels.map((s, i) => (
+                <option value={i} key={i}>
+                  {t(...s)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex-choice">
+            <input
+              type="checkbox"
+              checked={preferences(d, p).flex}
+              onChange={(e) => change(p, { flex: e.target.checked })}
+            />
+            {t("Heti egyszer, rugalmasan", "Einmal pro Woche, flexibel")}
+          </label>
+          <button onClick={() => choose(null)}>{t("Kész", "Fertig")}</button>
+        </div>
+      )}
+    </>
+  );
+}
+function Flexible({ ctx, day, set, badge }) {
+  const { t, d, today } = ctx;
+  const tasks = weekTasks(d, day);
+  if (!tasks.length) return null;
+  const monday = weekStart(day),
+    sunday = shiftDay(monday, 6);
+  const date = day < today && today <= sunday ? today : day;
+  const missing = tasks.filter(({ job }) => !job?.finished).length;
+  return (
+    <div className="round-card">
+      <h3>{t("Rugalmas heti munkák", "Flexible Wochenaufgaben")}</h3>
+      <small>
+        {local(monday, t)} – {local(sunday, t)}
+      </small>
+      {missing > 0 && today >= shiftDay(sunday, -1) && today <= sunday && (
+        <strong className="danger">
+          {t("Még nincs kész", "Noch offen")} · {missing}
+        </strong>
+      )}
+      {tasks.map(({ p, job }) => (
+        <div key={p.id} className="round-line">
+          {badge(p.id)}
+          <span>
+            {p.hu}
+            <small>
+              {job
+                ? slotLabel(job.when, t)
+                : t("Még nincs beosztva", "Noch nicht geplant")}
+            </small>
+          </span>
+          {job?.finished ? (
+            <strong>✓ {t("Kész", "Fertig")}</strong>
+          ) : job?.current ? (
+            <small>{t("Folyamatban", "Läuft")}</small>
+          ) : (
+            <button
+              className="soft"
+              onClick={() =>
+                set(
+                  job || {
+                    parent: p.id,
+                    at: date + "T" + preferences(d, p).start,
+                  },
+                )
+              }
+            >
+              {job ? t("Módosítás", "Ändern") : "+ " + local(date, t)}
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+function Round({ ctx, date, badge }) {
+  const { t, d, today, edit, go, close } = ctx;
+  const jobs = evening(d, date);
+  if (!jobs.length || date < today) return null;
+  function move(i) {
+    const order = jobs.map((a) => a.key);
+    [order[i - 1], order[i]] = [order[i], order[i - 1]];
+    edit((x) => {
+      x.settings["round-" + date] = order;
+    });
+  }
+  return (
+    <div className="round-card">
+      <h3>{t("Esti kör", "Abendrunde")}</h3>
+      {jobs.map((a, i) => (
+        <div className="round-line" key={a.key}>
+          {badge(a.parent)}
+          <span>
+            {a.when.slice(11)} · {a.place}
+          </span>
+          {i > 0 && (
+            <button
+              aria-label={t("Előrébb", "Nach oben") + " " + a.place}
+              onClick={() => move(i)}
+            >
+              ↑
+            </button>
+          )}
+        </div>
+      ))}
+      {jobs.some((a, i) => i && jobs[i - 1].when > a.when) && (
+        <small>
+          {t(
+            "Csak a sorrend változott. Az időpontokat külön módosíthatod.",
+            "Nur die Reihenfolge wurde geändert. Zeiten separat anpassen.",
+          )}
+        </small>
+      )}
+      {date === today && !d.active && (
+        <button
+          className="soft full"
+          onClick={() => {
+            close();
+            go({ tab: 0, pid: jobs[0].parent });
+          }}
+        >
+          {t("Következő", "Weiter")} · {jobs[0].place} →
+        </button>
+      )}
+    </div>
+  );
+}
+export function NextStop({ ctx, visit }) {
+  const { t, d, go, today } = ctx;
+  if (
+    d.active ||
+    !stamp(visit.start).startsWith(today) ||
+    stamp(visit.start).slice(11) < "17:00"
+  )
+    return null;
+  const next = evening(d, today)[0];
+  return next ? (
+    <button
+      className="primary full"
+      onClick={() => go({ tab: 0, pid: next.parent })}
+    >
+      {t("Esti kör", "Abendrunde")} · {next.when.slice(11)} · {next.place} →
+    </button>
+  ) : null;
+}
 function Calendar({ ctx, modal }) {
   const { t, d, today, go, close, open } = ctx;
   const [day, select] = useState(modal.day || today),
@@ -438,16 +633,21 @@ function Calendar({ ctx, modal }) {
   const ids = [
     ...new Set([...places.map((p) => p.id), ...all.map((a) => a.parent)]),
   ];
-  const visible = ids.filter((k) =>
-    all.some((a) => a.parent === k && a.when >= first && a.when < after),
-  );
+  const indices = Object.create(null);
+  for (const p of places) indices[p.id] = preferences(d, p).color;
+  ids.forEach((k, i) => {
+    indices[k] ??= colors.findIndex(
+      (_, j) => !Object.values(indices).includes(j),
+    );
+    if (indices[k] < 0) indices[k] = i % colors.length;
+  });
   function badge(k) {
     const idx = ids.indexOf(k);
     return (
       <b
         key={k}
         className="place-badge"
-        style={{ backgroundColor: palette[idx % palette.length] }}
+        style={{ backgroundColor: colors[indices[k]] }}
       >
         {idx + 1}
       </b>
@@ -515,6 +715,7 @@ function Calendar({ ctx, modal }) {
           </button>
         </div>
         {h && <p className="holiday">{t(...h)} · AT</p>}
+        <Round {...{ ctx, date, badge }} />
         {entries.map((a) => {
           const clash =
             !a.finished && all.some((b) => a !== b && overlaps(a, b));
@@ -674,19 +875,36 @@ function Calendar({ ctx, modal }) {
               );
             })}
           </div>
-          <div className="places-key">
-            {visible.map((k) => (
-              <span key={k}>
-                {badge(k)}
-                {d.places[k]?.hu || all.find((a) => a.parent === k)?.place}
-              </span>
-            ))}
-            {all.some((a) => a.exception) && (
-              <span>• {t("Változás", "Änderung")}</span>
-            )}
-          </div>
         </>
       )}
+      {!weekly && (
+        <button
+          className="day-summary soft full"
+          onClick={(e) =>
+            e.currentTarget
+              .closest(".planner")
+              .querySelector(".agenda")
+              ?.scrollIntoView({ block: "start" })
+          }
+        >
+          <strong>{local(day, t)} ↓</strong>
+          {on(day)
+            .filter((a) => !a.exception)
+            .map((a) => (
+              <span key={(a.key || a.id) + a.when}>
+                {badge(a.parent)} {a.when.slice(11)} · {a.place}
+                {a.finished ? " ✓" : ""}
+              </span>
+            ))}
+          {!on(day).some((a) => !a.exception) &&
+            t("Nincs időpont", "Keine Termine")}
+        </button>
+      )}
+      <Key
+        {...{ ctx, ids, badge, indices, day: weekly ? first : day }}
+        all={all.filter((a) => a.when >= first && a.when < after)}
+      />
+      <Flexible {...{ ctx, day, set, badge }} />
       <details className="availability">
         <summary>
           {t("Szabad idő keresése", "Freie Zeiten suchen")} · {need || 60}{" "}

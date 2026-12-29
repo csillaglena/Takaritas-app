@@ -66,6 +66,7 @@ import { pdf, report, download } from "./report.mjs";
 import "./style.css";
 import {
   Today,
+  NextStop,
   Planner,
   PlaceTools,
   PlaceFields,
@@ -1277,6 +1278,7 @@ function Work({ user }) {
         {a ? (
           <>
             <h1>{t("Összegzés", "Übersicht")}</h1>
+            {tab === 1 && <NextStop ctx={ctx} visit={a} />}
             {summary(a)}
           </>
         ) : p ? (
