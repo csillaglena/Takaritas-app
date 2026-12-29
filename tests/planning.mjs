@@ -17,6 +17,7 @@ import {
   templates,
   closeOnce,
   dueTasks,
+  taskWindow,
 } from "../src/planning.mjs";
 process.env.TZ = "Europe/Vienna";
 const db = blank(),
@@ -200,3 +201,36 @@ assert.deepEqual(after.visits, json.visits);
 console.log(
   "Planning, holidays, DST, packing, templates, tasks, backup and merge OK",
 );
+
+{
+  const data = blank(),
+    room = { id: "front", parent: "first" };
+  const task = (data.tasks.glass = {
+    id: "glass",
+    parent: room.id,
+    frequency: "periodic",
+  });
+  const due = (day) => dueTasks(data, room, day).length;
+  assert.equal(due("2027-01-01"), 1);
+  task.lastCleaned = "2027-01-31";
+  assert.equal(due("2027-03-16"), 0);
+  assert.equal(due("2027-03-17"), 1);
+  function record(parent, date, done, skipped) {
+    return {
+      parent,
+      start: +new Date(date + "T21:00"),
+      rooms: [{ id: room.id, tasks: [{ ...task, done, skipped }] }],
+    };
+  }
+  data.visits.other = record("second", "2027-03-18", true, false);
+  data.visits.miss = record("first", "2027-03-20", false, true);
+  assert.equal(due("2027-04-01"), 1);
+  data.visits.cleaned = record("first", "2027-04-02", true, false);
+  assert.equal(due("2027-05-16"), 0);
+  assert.equal(due("2027-05-17"), 1);
+  assert.deepEqual(taskWindow(data, room, task), {
+    last: "2027-04-02",
+    from: "2027-05-17",
+    until: "2027-06-02",
+  });
+}

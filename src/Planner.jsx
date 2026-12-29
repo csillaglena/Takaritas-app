@@ -27,6 +27,7 @@ import { stamp, id, list, lookup, equal } from "./model.mjs";
 import { download } from "./report.mjs";
 import {
   ALTERNATE_PLUS_WEEKEND,
+  taskWindow,
   weeklyDays,
   WEEKEND,
   LONG_WEEKEND,
@@ -305,33 +306,63 @@ export function PlaceFields({ r, at, minutes, ctx: { t, d, on } }) {
     </>
   );
 }
-export function Frequency({ r, t, on }) {
+export function Frequency({ r, t, on, today }) {
+  const [frequency, choose] = useState(r?.frequency || "all");
   if (
     (!on("frequency") && !on("once")) ||
     (r?.frequency === "once" && !on("once")) ||
-    (["week", "month"].includes(r?.frequency) && !on("frequency"))
+    (["week", "month", "periodic"].includes(r?.frequency) && !on("frequency"))
   )
     return null;
   return (
-    <label>
-      {t("Gyakoriság", "Häufigkeit")}
-      <select name="frequency" defaultValue={r?.frequency || "all"}>
-        <option value="all">
-          {t("Minden alkalommal", "Bei jedem Besuch")}
-        </option>
-        {on("frequency") && (
-          <>
-            <option value="week">{t("Hetente", "Wöchentlich")}</option>
-            <option value="month">{t("Havonta", "Monatlich")}</option>
-          </>
-        )}
-        {on("once") && (
-          <option value="once">
-            {t("Egyszeri · csak ma", "Einmalig · nur heute")}
+    <>
+      {" "}
+      <label>
+        {t("Gyakoriság", "Häufigkeit")}
+        <select
+          name="frequency"
+          value={frequency}
+          onChange={(e) => choose(e.target.value)}
+        >
+          <option value="all">
+            {t("Minden alkalommal", "Bei jedem Besuch")}
           </option>
-        )}
-      </select>
-    </label>
+          {on("frequency") && (
+            <>
+              <option value="week">{t("Hetente", "Wöchentlich")}</option>
+              <option value="periodic">
+                {t("1,5–2 havonta", "Alle 1,5–2 Monate")}
+              </option>
+              <option value="month">{t("Havonta", "Monatlich")}</option>
+            </>
+          )}
+          {on("once") && (
+            <option value="once">
+              {t("Egyszeri · csak ma", "Einmalig · nur heute")}
+            </option>
+          )}
+        </select>
+      </label>
+      {frequency === "periodic" && (
+        <>
+          <label>
+            {t("Utolsó elvégzés (opcionális)", "Zuletzt erledigt (optional)")}
+            <input
+              type="date"
+              name="lastCleaned"
+              max={today}
+              defaultValue={r?.lastCleaned || ""}
+            />
+          </label>
+          <small>
+            {t(
+              "45 nap után jelenik meg, a határidő két hónap. Ha nincs korábbi dátum vagy kipipált alkalom, már most esedékes.",
+              "Nach 45 Tagen sichtbar, nach zwei Monaten fällig. Ohne Datum oder bisherigen Abschluss sofort fällig.",
+            )}
+          </small>
+        </>
+      )}
+    </>
   );
 }
 export function Export({ slot, p, t, d }) {
@@ -366,10 +397,53 @@ export function Export({ slot, p, t, d }) {
     </button>
   );
 }
+function Periodic({ ctx, p }) {
+  const { d, t, today, name, open } = ctx;
+  const rows = list(d.rooms, p.id).flatMap((room) =>
+    list(d.tasks, room.id)
+      .filter((task) => task.frequency === "periodic")
+      .map((task) => ({ task, room, range: taskWindow(d, room, task) })),
+  );
+  if (!rows.length) return null;
+  return (
+    <div className="round-card">
+      <h3>{t("Időszakos feladatok", "Regelmäßige Aufgaben")}</h3>
+      {rows.map(({ room, task, range }) => (
+        <button
+          key={task.id}
+          className="event full"
+          onClick={() =>
+            open({ kind: "entry", k: "tasks", parent: room.id, r: task })
+          }
+        >
+          <span>
+            {name(task)} · {name(room)}
+            <small>
+              {range
+                ? local(range.from, t) + " – " + local(range.until, t)
+                : t("Még nincs elvégzés", "Noch nicht erledigt")}
+            </small>
+            {range && today > range.until ? (
+              <strong className="danger">
+                {t("Határidő lejárt", "Überfällig")}
+              </strong>
+            ) : (
+              (!range || today >= range.from) && (
+                <strong>{t("Esedékes", "Fällig")}</strong>
+              )
+            )}
+          </span>
+          <Pencil size={16} />
+        </button>
+      ))}
+    </div>
+  );
+}
 export function PlaceTools({ ctx, p, slot }) {
   const { open, t, d } = ctx;
   return (
     <>
+      <Periodic ctx={ctx} p={p} />
       {ctx.on("calendar") ? (
         <button
           className="full row"
