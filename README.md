@@ -52,3 +52,9 @@ Az időpontok, sablonok, pakolólisták, kapcsolatok, kulcsok, mellékletek és 
 ## Fejlesztés
 
 Node 24, npm ci, npm run build, npm test. A böngészőteszt Chromiumot és pdftotextet használ. A CHROME környezeti változóval állítható be a böngésző programfájlja. A teszt ideiglenes szerverrel utánozza az Auth és a REST szolgáltatást. A jogosultsági teszt a setup.sql fájlt helyi PostgreSQL-en, helyettesített auth.uid() függvénnyel futtatja. Az éles hitelesítés, levélküldés és külső fordítás külön ellenőrzést igényel.
+
+### Naptári jelmagyarázat és esti kör
+
+A havi nézetben egy nap kiválasztása megmutatja az időpontokat és a helyszíneket. A jelmagyarázatban a munkahely nevére koppintva módosítható a szín és a heti rugalmas tervezés. A Büro, iroda, Praxis vagy rendelő néven felismert helyek alapból heti egy alkalommal szerepelnek a tervezőben. A javasolt időpont mentésig módosítható. A heti állapot hétfőtől vasárnapig a tényleges látogatásokat követi. A hétvégi figyelmeztetés a naptárban látható.
+
+Az Esti kör 17 órától mutatja a még hátralévő időpontokat. A nyíllal átrendezhető a napi sorrend az időpontok megtartásával. A következő helyszínen külön indítható az időmérés.

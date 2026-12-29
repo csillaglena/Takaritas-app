@@ -37,6 +37,30 @@ module.exports = async function (p, out, sun, sync, data) {
   await click("Mentés", d);
   await sync();
   assert.equal(Object.keys(data().places).length, 4);
+  await click("Naptár");
+  const key = d.locator(".calendar-key button").filter({ hasText: "Minta D" });
+  await key.click();
+  await d.locator(".round-card select").selectOption("1");
+  await d.locator(".flex-choice input").click();
+  await click("Kész", d);
+  await d
+    .locator(".round-line")
+    .filter({ hasText: "Minta D" })
+    .locator("button")
+    .first()
+    .click();
+  assert.equal(
+    await field("parent").inputValue(),
+    Object.values(data().places).find((x) => x.hu === "Minta D").id,
+  );
+  await field("at").fill(sun + "T19:00");
+  await click("Mentés", d);
+  await d
+    .locator(".day-summary")
+    .getByText(/19:00 · Minta D/)
+    .waitFor();
+  await shot("legend");
+  await d.locator(":scope > .icon").click();
   await click("DE");
   await click("Kalender");
   await click("Woche", d);
