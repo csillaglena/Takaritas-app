@@ -14,7 +14,7 @@ Magyar és német nyelvű takarítási napló. A GitHub Pages webhely forrása a
 ## 2. szakasz – Tervezés
 
 - A kezdőlap Ma részén az aznapi nyitott időpontok és a pakolólista látszik. A munkahely „Mit vigyek?” gombjával adhatsz hozzá tételeket. A pipák az adott napra szólnak.
-- Az ismétlést a munkahely szerkesztésekor állíthatod be. A Naptárban egyetlen időpontot is áthelyezhetsz vagy lemondhatsz indoklással. A többi alkalom a helyén marad. A havi nézet a teljesített munkákat és Ausztria országos ünnepnapjait is jelzi.
+- Az ismétlést a munkahely szerkesztésekor állíthatod be. A „2 naponta” a kezdőnaptól minden második naptári napra ütemez. A „Péntek, szombat, vasárnap” mindhárom napra, a „Hétvége” szombatra és vasárnapra tesz egy-egy időpontot a megadott időben, a kezdőnaptól számítva. A Naptárban egyetlen időpontot is áthelyezhetsz vagy lemondhatsz indoklással. A többi alkalom a helyén marad. A havi nézet a teljesített munkákat és Ausztria országos ünnepnapjait is jelzi.
 - A Naptárba mentés egyetlen eseményt ad át ICS-fájlként, egyórás időtartammal és 30 perccel korábbi emlékeztetővel. A telefonon jóvá kell hagyni az importálást. Ha később módosítod az időpontot, a telefon naptárát külön frissítsd.
 - A heti és havi feladatok az utolsó teljesítés után hét nappal, illetve egy hónappal válnak esedékessé. Hónap végén szükség esetén a rövidebb hónap utolsó napja számít. Az egyszeri feladat az adott alkalomra szól. A „Kimaradt” gombbal a következő látogatásra viheted át.
 - A Továbbiak → Munkahelysablonok alatt a Lakás, Ház, Iroda, Lépcsőház, Étterem és Praxis sablonokat szerkesztheted. A változtatás az új munkahelyekre vonatkozik. A helyiség adatlapjáról az állandó feladatokat a helyiséggel együtt másolhatod másik munkahelyre.

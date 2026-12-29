@@ -44,6 +44,17 @@ module.exports = async function test(page, out) {
   await field("hu").fill("Napfény");
   await field("template").selectOption("stairs");
   await field("next").fill(today + "T09:00");
+  for (const label of [
+    "2 naponta",
+    "Péntek, szombat, vasárnap",
+    "Hétvége (szombat és vasárnap)",
+  ]) {
+    await field("interval").selectOption({ label });
+    assert.equal(
+      await field("interval").locator("option:checked").innerText(),
+      label,
+    );
+  }
   await field("interval").selectOption("14");
   await save();
   await page.locator(".today-place").first().click();

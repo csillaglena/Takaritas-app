@@ -16,6 +16,9 @@ import {
 import { stamp, id, list, lookup, equal } from "./model.mjs";
 import { download } from "./report.mjs";
 import {
+  WEEKEND,
+  LONG_WEEKEND,
+  firstDay,
   occurrences,
   shiftDay,
   shiftMonth,
@@ -144,6 +147,8 @@ export function Tools({ ctx: { t, open, on } }) {
 }
 export function PlaceFields({ r, ctx: { t, d, on } }) {
   const [date, setDate] = useState(r?.next || "");
+  const [interval, repeat] = useState(r?.interval || 0);
+  const start = date && firstDay(interval, date.slice(0, 10));
   return (
     <>
       {on("templates") && !r && (
@@ -177,30 +182,31 @@ export function PlaceFields({ r, ctx: { t, d, on } }) {
           <select
             name="interval"
             disabled={!date}
-            defaultValue={r?.interval || 0}
+            value={interval}
+            onChange={(e) => repeat(Number(e.target.value))}
           >
-            {[0, 1, 7, 14, 21, 28, -1].map((n, i) => (
+            {[
+              [0, "Nincs", "Keine"],
+              [1, "Naponta", "Täglich"],
+              [2, "2 naponta", "Alle 2 Tage"],
+              [7, "Hetente", "Wöchentlich"],
+              [
+                LONG_WEEKEND,
+                "Péntek, szombat, vasárnap",
+                "Freitag, Samstag, Sonntag",
+              ],
+              [
+                WEEKEND,
+                "Hétvége (szombat és vasárnap)",
+                "Wochenende (Samstag und Sonntag)",
+              ],
+              [14, "Kéthetente", "Alle zwei Wochen"],
+              [21, "Háromhetente", "Alle drei Wochen"],
+              [28, "Négyhetente", "Alle vier Wochen"],
+              [-1, "Havonta", "Monatlich"],
+            ].map(([n, hu, de]) => (
               <option key={n} value={n}>
-                {t(
-                  [
-                    "Nincs",
-                    "Naponta",
-                    "Hetente",
-                    "Kéthetente",
-                    "Háromhetente",
-                    "Négyhetente",
-                    "Havonta",
-                  ][i],
-                  [
-                    "Keine",
-                    "Täglich",
-                    "Wöchentlich",
-                    "Alle zwei Wochen",
-                    "Alle drei Wochen",
-                    "Alle vier Wochen",
-                    "Monatlich",
-                  ][i],
-                )}
+                {t(hu, de)}
               </option>
             ))}
           </select>
@@ -208,10 +214,10 @@ export function PlaceFields({ r, ctx: { t, d, on } }) {
       )}
       {date && (
         <small>
-          {new Date(date).toLocaleDateString(t("hu-HU", "de-AT"), {
-            weekday: "long",
-          })}{" "}
-          · {date.slice(11)}
+          {start !== date.slice(0, 10)
+            ? t("Első alkalom", "Erster Termin") + " · "
+            : ""}
+          {slotLabel(start + date.slice(10), t)}
         </small>
       )}
       {on("repeat") && r?.interval ? (

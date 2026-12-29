@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { blank, validate, merge, finish } from "../src/model.mjs";
 import {
+  WEEKEND,
+  LONG_WEEKEND,
+  firstDay,
   shiftMonth,
   shiftDay,
   nextSlot,
@@ -23,6 +26,29 @@ const db = blank(),
     next: "2026-03-24T08:30",
     interval: 7,
   });
+const dates = (interval, from = "2026-03-24", until = "2026-04-06") =>
+  occurrences(db, { ...p, interval }, from, until).map((a) => a.at);
+assert.deepEqual(dates(2, "2026-03-27", "2026-04-02"), [
+  "2026-03-28T08:30",
+  "2026-03-30T08:30",
+  "2026-04-01T08:30",
+]);
+assert.deepEqual(dates(LONG_WEEKEND), [
+  "2026-03-27T08:30",
+  "2026-03-28T08:30",
+  "2026-03-29T08:30",
+  "2026-04-03T08:30",
+  "2026-04-04T08:30",
+  "2026-04-05T08:30",
+]);
+assert.deepEqual(dates(WEEKEND), [
+  "2026-03-28T08:30",
+  "2026-03-29T08:30",
+  "2026-04-04T08:30",
+  "2026-04-05T08:30",
+]);
+assert.equal(firstDay(WEEKEND, "2026-03-27"), "2026-03-28");
+assert.equal(firstDay(LONG_WEEKEND, "2026-03-29"), "2026-03-29");
 const slots = () => occurrences(db, p, "2026-03-01", "2026-05-01");
 assert.equal(slots().length, 6);
 assert.equal(slots()[1].at, "2026-03-31T08:30");
