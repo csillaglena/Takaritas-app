@@ -55,7 +55,8 @@ export function holidays(y) {
 }
 
 export const WEEKEND = -2,
-  LONG_WEEKEND = -3;
+  LONG_WEEKEND = -3,
+  ALTERNATE_PLUS_WEEKEND = -4;
 // Single-day weekly rules use Monday through Sunday in menu order.
 export const weeklyDays = [
   [-11, 1, "Hétfőnként", "Montags"],
@@ -100,11 +101,13 @@ export function occurrences(d, p, from, until, history = false) {
   if (p.next) {
     const anchor = p.next.slice(0, 10),
       time = p.next.slice(10);
-    const step = weekdayRules.has(Number(p.interval))
-      ? 1
-      : [-1, 1, 2, 7, 14, 21, 28].includes(Number(p.interval))
-        ? Number(p.interval)
-        : 0;
+    const combined = Number(p.interval) === ALTERNATE_PLUS_WEEKEND;
+    const step =
+      combined || weekdayRules.has(Number(p.interval))
+        ? 1
+        : [-1, 1, 2, 7, 14, 21, 28].includes(Number(p.interval))
+          ? Number(p.interval)
+          : 0;
     let i =
       step > 0
         ? Math.max(
@@ -127,7 +130,13 @@ export function occurrences(d, p, from, until, history = false) {
         step === -1 ? shiftMonth(anchor, i) : shiftDay(anchor, step * i);
       const at = date + time;
       if (at >= until) break;
-      if (!matchesDay(p.interval, date)) continue;
+      // i counts calendar days from the series start, even in later months.
+      if (
+        combined
+          ? i % 2 !== 0 && !matchesDay(LONG_WEEKEND, date)
+          : !matchesDay(p.interval, date)
+      )
+        continue;
       const key = p.id + "@" + (p.series || "initial") + "@" + at;
       if (at >= from && !d.appointments[key])
         append({ key, parent: p.id, original: at, at });

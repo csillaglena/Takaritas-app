@@ -25,6 +25,7 @@ import {
 import { stamp, id, list, lookup, equal } from "./model.mjs";
 import { download } from "./report.mjs";
 import {
+  ALTERNATE_PLUS_WEEKEND,
   weeklyDays,
   WEEKEND,
   LONG_WEEKEND,
@@ -210,6 +211,11 @@ export function PlaceFields({ r, at, minutes, ctx: { t, d, on } }) {
               [0, "Nincs", "Keine"],
               [1, "Naponta", "Täglich"],
               [2, "2 naponta", "Alle 2 Tage"],
+              [
+                ALTERNATE_PLUS_WEEKEND,
+                "2 naponta + P, Szo, V",
+                "Alle 2 Tage + Fr, Sa, So",
+              ],
               [7, "Hetente", "Wöchentlich"],
               ...weeklyDays.map(([key, , hu, de]) => [key, hu, de]),
               [
@@ -241,6 +247,27 @@ export function PlaceFields({ r, at, minutes, ctx: { t, d, on } }) {
             : ""}
           {slotLabel(start + date.slice(10), t)}
         </small>
+      )}
+      {date && interval === ALTERNATE_PLUS_WEEKEND && (
+        <div className="combined-preview">
+          <p>
+            {t(
+              "Kezdésnek a kétnapos sorozat egyik biztos napját add meg. Pénteken, szombaton és vasárnap mindig lesz munka, naponta egyszer.",
+              "Wähle als Start einen regulären Termin im Zweitagesrhythmus. Freitags, samstags und sonntags gibt es immer genau einen Termin.",
+            )}
+          </p>
+          <b>{t("Az első 14 nap", "Die ersten 14 Tage")}</b>
+          <div>
+            {occurrences(
+              { visits: {}, appointments: {} },
+              { id: "preview", next: date, interval },
+              start,
+              shiftDay(start, 14),
+            ).map((a) => (
+              <span key={a.key}>{local(a.at, t)}</span>
+            ))}
+          </div>
+        </div>
       )}
       {date && (
         <label>
