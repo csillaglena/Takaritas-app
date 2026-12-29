@@ -1,3 +1,5 @@
+import { Activities, ActivityPanel } from "./Activities.jsx";
+import { ensureRoom, windowTargets, seedWindows } from "./activities.mjs";
 import { Links, Balance } from "./Balance.jsx";
 import { enabled, rememberTerms } from "./accounts.mjs";
 import { Gallery } from "./Office.jsx";
@@ -443,6 +445,19 @@ function Work({ user }) {
     p = d?.places[pid],
     live = v && v.parent === pid && !vid,
     inside = live && v.rooms.find((r) => r.id === rid);
+  effect(() => {
+    if (!d || !crypto.subtle) return;
+    let cancelled = false;
+    windowTargets(d).then((targets) => {
+      if (!cancelled && targets.length)
+        edit((x) => {
+          seedWindows(x, targets);
+        });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [d?.places, d?.settings]);
   const pending =
     d &&
     [
@@ -725,6 +740,12 @@ function Work({ user }) {
   }
   function collection(k, parent) {
     let arr = list(d[k], parent);
+    if (k === "rooms")
+      arr = arr.filter(
+        (r) =>
+          !r.activityRoom ||
+          (live ? v.rooms.find((a) => a.id === r.id)?.tasks.length : false),
+      );
     const all = arr.length;
     if (k === "tasks") {
       if (inside)
@@ -861,7 +882,7 @@ function Work({ user }) {
       </section>
     );
   }
-  function editor({ k, r, parent, at, minutes }) {
+  function editor({ k, r, parent, at, minutes, activityPid, preset }) {
     let entries = list(d[k], parent),
       index = entries.findIndex((a) => a.id === r?.id),
       isPlace = k === "places",
@@ -914,7 +935,8 @@ function Work({ user }) {
         }
       }
       if (k === "tasks") {
-        data.frequency = f.frequency ?? r?.frequency ?? "all";
+        data.frequency = f.frequency ?? r?.frequency ?? preset?.[2] ?? "all";
+        if (activityPid) data.activity = true;
         if (f.lastCleaned && data.frequency === "periodic")
           data.lastCleaned = f.lastCleaned;
         else if (f.frequency) delete data.lastCleaned;
@@ -952,6 +974,10 @@ function Work({ user }) {
           x.conflicts[id()] = { k, key, value: data, time: Date.now() };
           return;
         }
+        if (activityPid && !r) {
+          if (!x.places[activityPid]) return;
+          data.parent = ensureRoom(x, activityPid).id;
+        }
         x[k][key] = data;
         if (isPlace && f.planMinutes !== undefined) {
           const ref = "plan-" + key,
@@ -984,7 +1010,7 @@ function Work({ user }) {
             let task = room.tasks.find((b) => b.id === key);
             if (task) Object.assign(task, data);
             else if (
-              data.frequency !== "periodic" ||
+              !["periodic", "week", "month"].includes(data.frequency) ||
               dueTasks(x, x.rooms[parent], today).some(
                 (item) => item.id === key,
               )
@@ -1048,7 +1074,7 @@ function Work({ user }) {
             name="hu"
             required={!attendance}
             maxLength="800"
-            defaultValue={r?.hu}
+            defaultValue={r?.hu ?? preset?.[0]}
           />
         </label>
         {on("voice") && (k === "notes" || attendance) && <Dictate t={t} />}
@@ -1060,7 +1086,7 @@ function Work({ user }) {
             <input
               name="de"
               maxLength="1200"
-              defaultValue={german(r)}
+              defaultValue={german(r) || (!r ? preset?.[1] : "")}
               placeholder={t(
                 "Automatikus vagy kézi",
                 "Automatisch oder manuell",
@@ -1069,7 +1095,14 @@ function Work({ user }) {
           </label>
         )}
         {on("speak") && !isPlace && <Speak t={t} />}
-        {k === "tasks" && <Frequency today={today} on={on} t={t} r={r} />}
+        {k === "tasks" && (
+          <Frequency
+            today={today}
+            on={activityPid ? () => true : on}
+            t={t}
+            r={r || { frequency: preset?.[2] }}
+          />
+        )}
         {r && ["rooms", "tasks"].includes(k) && (
           <div className="row">
             {t("Sorrend", "Reihenfolge")} {index + 1}/{entries.length}
@@ -1365,6 +1398,9 @@ function Work({ user }) {
                 </>
               )
             )}
+            {!rid && (
+              <ActivityPanel ctx={ctx} p={p} live={live} enter={enter} />
+            )}
             {rid ? (
               <>
                 {collection("tasks", rid)}
@@ -1640,7 +1676,9 @@ function Work({ user }) {
             <Icon label={cancel()} onClick={close}>
               <X />
             </Icon>
-            {modal.kind === "balance" ? (
+            {modal.kind === "activities" ? (
+              <Activities ctx={ctx} pid={modal.pid} />
+            ) : modal.kind === "balance" ? (
               <Balance ctx={ctx} modal={modal} Gallery={Gallery} />
             ) : modal.kind === "office" ? (
               <Office ctx={ctx} modal={modal} />

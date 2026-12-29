@@ -62,3 +62,7 @@ Az Esti kör 17 órától mutatja a még hátralévő időpontokat. A nyíllal �
 ### Időszakos feladatok
 
 Egy helyiségben a Feladat hozzáadásánál választható az **1,5–2 havonta** gyakoriság. Az utolsó elvégzés dátuma megadható. Dátum nélkül az első alkalommal már megjelenik. A munkahely adatlapján látható a következő időszak, a feladatlistában pedig a 45. naptól szerepel a feladat. Két naptári hónap után az adatlap jelzi a késést. A számítás a megadott dátum és az adott feladatot kipipálva tartalmazó lezárt munkák közül a legutóbbi napot veszi alapul. A kihagyott feladat továbbra is esedékes marad.
+
+Az **Időszakos tevékenységek** menü minden munkahelyen elérhető. A listából választható minta vagy saját feladat. A munka indításakor az időmérő alatt láthatók az esedékes, lejárt és a hét végéig esedékessé váló teendők. Az értesítés az appon belül jelenik meg. A hét hétfőtől vasárnapig tart.
+
+Az előzetesen kijelölt helyszíneket az alkalmazás helyben, normalizált név alapján ismeri fel. Az ablakpucolást egyszer veszi fel, ha nem talál már létező ilyen feladatot. A beállítás szinkronizálódik. Törlés után a feladat kézzel újra felvehető.

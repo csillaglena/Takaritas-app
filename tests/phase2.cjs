@@ -146,8 +146,25 @@ module.exports = async function test(page, out) {
   await click("Kezdőlap");
   assert.equal(await page.locator(".today-place").count(), 0);
   await page.locator(".grid button").filter({ hasText: "Napfény" }).click();
-  await page.getByText("Időszakos feladatok").waitFor();
+  await click("Időszakos tevékenységek");
+  await dialog
+    .locator("button")
+    .filter({ hasText: "Ablakpucolás" })
+    .getByText(/Később/)
+    .waitFor();
+  await shot("activities");
+  await click("Szemétkihordás", dialog);
+  assert.equal(await field("frequency").inputValue(), "all");
+  await save();
+  await page.locator(".activity-panel").getByText("Ma esedékes").waitFor();
   await click("Munka indítása");
+  await page.locator(".activity-panel").getByText("Szemétkihordás").click();
+  await page
+    .locator(".item")
+    .filter({ hasText: "Szemétkihordás" })
+    .first()
+    .waitFor();
+  await click("Vissza");
   await click("Főbejárat");
   await page.getByText("Pótlás", { exact: false }).first().waitFor();
   assert.equal(await page.getByText("Csak ma").count(), 0);

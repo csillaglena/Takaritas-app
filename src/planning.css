@@ -490,3 +490,16 @@ div.holiday {
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
+.activity-panel .row {
+  gap: 8px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.activity-panel .event {
+  margin-top: 6px;
+  border-left: 4px solid #8564e8;
+  background: #8460dc10;
+}
+.activity-panel .event small {
+  font-weight: 650;
+}
