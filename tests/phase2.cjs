@@ -33,6 +33,10 @@ module.exports = async function test(page, out) {
   await close();
   await click("Kezdőlap");
   await click("Új munkahely");
+  await field("template").selectOption({ label: "Étterem" });
+  assert.equal(await field("template").inputValue(), "restaurant");
+  await field("template").selectOption({ label: "Praxis" });
+  assert.equal(await field("template").inputValue(), "practice");
   await field("hu").fill("Napfény");
   await field("template").selectOption("stairs");
   await field("next").fill(today + "T09:00");

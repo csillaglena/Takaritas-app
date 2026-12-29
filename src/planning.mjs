@@ -167,6 +167,15 @@ export function closeOnce(d, visit) {
     }
 }
 
+const washroomTasks = [
+  "WC fertőtlenítése",
+  "Mosdó tisztítása",
+  "Tükör tisztítása",
+  "Szappan feltöltése",
+  "WC-papír pótlása",
+  "Szemetesek ürítése",
+  "Felmosás",
+];
 const presets = [
   [
     "flat",
@@ -210,6 +219,45 @@ const presets = [
       ["Bejárat", "Lábtörlő kirázása", "Üvegajtó tisztítása"],
       ["Lépcső", "Lépcső seprése", "Korlát áttörlése", "Lépcső felmosása"],
       ["Lift", "Tükör tisztítása", "Felmosás"],
+    ],
+  ],
+  [
+    "restaurant",
+    "Étterem",
+    "Restaurant",
+    [
+      [
+        "Első rész",
+        "Asztalok áttörlése",
+        "Székek áttörlése",
+        "Seprés",
+        "Felmosás",
+      ],
+      [
+        "Hátsó rész",
+        "Asztalok áttörlése",
+        "Székek áttörlése",
+        "Seprés",
+        "Felmosás",
+      ],
+      ["Női WC", ...washroomTasks],
+      ["Férfi WC", ...washroomTasks],
+    ],
+  ],
+  [
+    "practice",
+    "Praxis",
+    "Praxis",
+    [
+      ["Recepció", "Portörlés", "Kilincsek fertőtlenítése", "Felmosás"],
+      ["Váróterem", "Székek áttörlése", "Szemetesek ürítése", "Felmosás"],
+      [
+        "Kezelőhelyiség",
+        "Mosdó tisztítása",
+        "Kilincsek fertőtlenítése",
+        "Felmosás",
+      ],
+      ["WC", ...washroomTasks],
     ],
   ],
 ];
