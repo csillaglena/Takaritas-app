@@ -214,9 +214,13 @@ export function dueTasks(d, room, today) {
     const previous = latest.get(task.id);
     if (previous?.skipped) return true;
     if (task.frequency === "once") return task.day === today;
-    if (!previous) return true;
-    if (task.frequency === "week") return today >= shiftDay(previous.day, 7);
-    if (task.frequency === "month") return today >= shiftMonth(previous.day, 1);
+    const last =
+      task.lastCleaned && task.lastCleaned > (previous?.day || "")
+        ? task.lastCleaned
+        : previous?.day;
+    if (!last) return true;
+    if (task.frequency === "week") return today >= shiftDay(last, 7);
+    if (task.frequency === "month") return today >= shiftMonth(last, 1);
     return true;
   });
 }
