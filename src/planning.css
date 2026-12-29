@@ -370,3 +370,27 @@ div.holiday {
   background: #6547cd;
   color: white;
 }
+.combined-preview {
+  margin: 12px 0;
+  font-size: 15px;
+}
+.combined-preview div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.combined-preview span {
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: #eeeaff;
+  color: #5133ad;
+  font-weight: 700;
+}
+.dark .combined-preview span {
+  background: #433a61;
+  color: #f1edff;
+}
+.large .combined-preview {
+  font-size: 19px;
+}

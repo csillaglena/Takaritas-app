@@ -46,10 +46,15 @@ module.exports = async function test(page, out) {
   await field("next").fill(today + "T09:00");
   for (const label of [
     "2 naponta",
+    "2 naponta + P, Szo, V",
     "Péntek, szombat, vasárnap",
     "Hétvége (szombat és vasárnap)",
   ]) {
     await field("interval").selectOption({ label });
+    if (label === "2 naponta + P, Szo, V") {
+      assert.equal(await dialog.locator(".combined-preview span").count(), 10);
+      await shot("combined");
+    }
     assert.equal(
       await field("interval").locator("option:checked").innerText(),
       label,

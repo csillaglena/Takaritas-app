@@ -4,6 +4,7 @@ import {
   occurrences,
   weeklyDays,
   firstDay,
+  ALTERNATE_PLUS_WEEKEND,
   LONG_WEEKEND,
   shiftDay,
 } from "../src/planning.mjs";
@@ -73,4 +74,43 @@ assert.equal(
 assert.equal(monthly(d, "2026-04", monday).future, 13000);
 console.log(
   "Weekly patterns, Sunday exceptions, conflicts, gaps, midnight and travel OK",
+);
+
+const combined = blank();
+const place = (combined.places.mix = {
+  id: "mix",
+  interval: ALTERNATE_PLUS_WEEKEND,
+  next: "2026-03-24T21:00",
+});
+const series = (a, b) => occurrences(combined, place, a, b);
+const fortnight = series("2026-03-23", "2026-04-06");
+assert.deepEqual(
+  fortnight.map((a) => a.at),
+  [
+    "03-24",
+    "03-26",
+    "03-27",
+    "03-28",
+    "03-29",
+    "03-30",
+    "04-01",
+    "04-03",
+    "04-04",
+    "04-05",
+  ].map((s) => "2026-" + s + "T21:00"),
+);
+assert.deepEqual(series("2026-04-01", "2026-04-06"), fortnight.slice(6));
+combined.settings["plan-mix"] = { fixed: true, rate: 2000 };
+assert.equal(monthly(combined, "2026-03", "2026-03-23").future, 12000);
+const both = fortnight[3];
+combined.appointments[both.key] = {
+  ...both,
+  id: both.key,
+  series: "initial",
+  cancelled: true,
+};
+assert.equal(monthly(combined, "2026-03", "2026-03-23").future, 10000);
+assert.deepEqual(series("2026-03-29", "2026-04-06"), fortnight.slice(4));
+console.log(
+  "Combined fortnight, DST, no duplicates, cancellation and forecast OK",
 );
