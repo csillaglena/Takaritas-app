@@ -1,3 +1,6 @@
+import { Links, Balance } from "./Balance.jsx";
+import { enabled, rememberTerms } from "./accounts.mjs";
+import { Gallery } from "./Office.jsx";
 import {
   Office,
   OfficeTools,
@@ -78,6 +81,7 @@ import {
   pickSlot,
 } from "./planning.mjs";
 import Mazli from "./Mazli.jsx";
+import "./balance.css";
 
 let de = localStorage.lang === "de";
 const t = (h, g) => (de ? g : h),
@@ -414,6 +418,12 @@ function Work({ user }) {
     [month, pick] = state(stamp(Date.now()).slice(0, 7)),
     [undo, remember] = state(),
     [online, allow] = state(localStorage.translate === "yes");
+  effect(() => {
+    const root = document.documentElement;
+    for (const k of ["dark", "large"])
+      root.classList.toggle(k, !!d?.settings["view-" + k]?.value);
+    return () => root.classList.remove("dark", "large");
+  }, [d?.settings["view-dark"]?.value, d?.settings["view-large"]?.value]);
   const { tab, pid, rid, vid } = view,
     edit = (fn) => ref.current.edit(fn),
     close = () => open(null);
@@ -581,7 +591,8 @@ function Work({ user }) {
     places = list(d.places),
     hist = visits.filter((a) => a.parent === pid);
   const today = dayOf(now);
-  const ctx = { t, go, open, d, edit, close, name, today };
+  const on = (k) => enabled(d, k);
+  const ctx = { on, t, go, open, d, edit, close, name, today };
   function nextLabel(place) {
     const at = nextSlot(d, place, today)?.at;
     return at ? date(at) + " " + at.slice(11) : "—";
@@ -636,6 +647,7 @@ function Work({ user }) {
       finish(a, end);
       closeOnce(x, a);
       x.visits[a.id] = a;
+      rememberTerms(x, a);
       x.active = null;
     });
     close();
@@ -659,6 +671,11 @@ function Work({ user }) {
     )
       return;
     edit((x) => {
+      if (k === "places") {
+        for (const v of list(x.visits, r.id)) rememberTerms(x, v);
+        delete x.settings["plan-" + r.id];
+      }
+      if (k === "visits") delete x.payments[r.id];
       delete x[k][r.id];
       if (k === "places") delete x.contacts[r.id];
       if (["rooms", "places", "notes"].includes(k)) {
@@ -770,15 +787,18 @@ function Work({ user }) {
               >
                 <span>
                   {name(r)}
-                  {k === "tasks" && r.frequency && r.frequency !== "all" && (
-                    <small className="task-tag">
-                      {r.frequency === "once"
-                        ? t("Egyszeri", "Einmalig")
-                        : r.frequency === "week"
-                          ? t("Hetente", "Wöchentlich")
-                          : t("Havonta", "Monatlich")}
-                    </small>
-                  )}
+                  {k === "tasks" &&
+                    on(r.frequency === "once" ? "once" : "frequency") &&
+                    r.frequency &&
+                    r.frequency !== "all" && (
+                      <small className="task-tag">
+                        {r.frequency === "once"
+                          ? t("Egyszeri", "Einmalig")
+                          : r.frequency === "week"
+                            ? t("Hetente", "Wöchentlich")
+                            : t("Havonta", "Monatlich")}
+                      </small>
+                    )}
                 </span>
                 {k === "rooms" && b && (b.done || b.spans.length > 0) && (
                   <small>
@@ -789,7 +809,7 @@ function Work({ user }) {
                 )}
                 {k === "rooms" && <ChevronRight />}
               </button>
-              {k === "tasks" && b && !b.done && (
+              {on("skip") && k === "tasks" && b && !b.done && (
                 <button
                   className="skip"
                   disabled={paused(v)}
@@ -807,7 +827,9 @@ function Work({ user }) {
                   {t("Kimaradt", "Auslassen")}
                 </button>
               )}
-              {k === "notes" && <Photos compact ctx={ctx} parent={r.id} />}
+              {on("photos") && k === "notes" && (
+                <Photos compact ctx={ctx} parent={r.id} />
+              )}
               <Icon
                 label={modify + " • " + name(r)}
                 onClick={() => detail(k, r, parent)}
@@ -862,7 +884,9 @@ function Work({ user }) {
           (f.de !== german(r) || r?.hu === hu ? f.de.trim() : "") || lookup(hu);
       if (isPlace) {
         data.next = f.next;
-        data.interval = Number(f.interval || 0);
+        data.interval = Number(
+          f.interval ?? (f.next && !on("repeat") ? r?.interval || 0 : 0),
+        );
         if (
           r &&
           (r.next !== data.next || (r.interval || 0) !== data.interval)
@@ -882,8 +906,8 @@ function Work({ user }) {
         }
       }
       if (k === "tasks") {
-        data.frequency = f.frequency;
-        if (f.frequency === "once") data.day = today;
+        data.frequency = f.frequency ?? r?.frequency ?? "all";
+        if (data.frequency === "once") data.day = f.frequency ? today : r.day;
         else delete data.day;
       }
       if (attendance) {
@@ -918,6 +942,11 @@ function Work({ user }) {
           return;
         }
         x[k][key] = data;
+        if (attendance) {
+          if (r && r.parent !== data.parent && x.payments[key])
+            delete x.payments[key].terms;
+          rememberTerms(x, data);
+        }
         if (isPlace && !r && f.template) applyTemplate(x, key, f.template);
         const a = x.active;
         if (a && isPlace && a.parent === key) a.place = hu;
@@ -994,7 +1023,7 @@ function Work({ user }) {
             defaultValue={r?.hu}
           />
         </label>
-        {(k === "notes" || attendance) && <Dictate t={t} />}
+        {on("voice") && (k === "notes" || attendance) && <Dictate t={t} />}
         {isPlace ? (
           <PlaceFields ctx={ctx} r={r} />
         ) : (
@@ -1011,8 +1040,8 @@ function Work({ user }) {
             />
           </label>
         )}
-        {!isPlace && <Speak t={t} />}
-        {k === "tasks" && <Frequency t={t} r={r} />}
+        {on("speak") && !isPlace && <Speak t={t} />}
+        {k === "tasks" && <Frequency on={on} t={t} r={r} />}
         {r && ["rooms", "tasks"].includes(k) && (
           <div className="row">
             {t("Sorrend", "Reihenfolge")} {index + 1}/{entries.length}
@@ -1096,12 +1125,15 @@ function Work({ user }) {
           </div>
           <p>{name(a)}</p>
         </section>
-        <button
-          className="full soft"
-          onClick={() => open({ kind: "office", page: "report", vid: a.id })}
-        >
-          {t("Német munkalap PDF", "Arbeitsbericht als PDF")}
-        </button>
+        <Links ctx={ctx} v={a} />
+        {on("report") && (
+          <button
+            className="full soft"
+            onClick={() => open({ kind: "office", page: "report", vid: a.id })}
+          >
+            {t("Német munkalap PDF", "Arbeitsbericht als PDF")}
+          </button>
+        )}
         {a.rooms.map((r) => (
           <section key={r.id}>
             <div className="row">
@@ -1189,7 +1221,11 @@ function Work({ user }) {
               onClick={() => (i === 1 ? activePage() : go({ tab: i }))}
             >
               <I />
-              {s}
+              {d.settings["view-large"]?.value && i === 1
+                ? t("Munka", "Arbeit")
+                : d.settings["view-large"]?.value && i === 2
+                  ? t("Idő", "Zeit")
+                  : s}
             </button>
           );
         })}
@@ -1240,6 +1276,7 @@ function Work({ user }) {
               </Icon>
             </div>
             <PlaceInfo ctx={ctx} pid={pid} rid={rid} />
+            {!rid && !live && <Links ctx={ctx} p={p} />}
             {live ? (
               <section className="controls">
                 <div className="row">
@@ -1302,8 +1339,8 @@ function Work({ user }) {
             {rid ? (
               <>
                 {collection("tasks", rid)}
-                <Photos ctx={ctx} parent={rid} />
-                {places.length > 1 && (
+                {on("photos") && <Photos ctx={ctx} parent={rid} />}
+                {on("copy") && places.length > 1 && (
                   <button
                     className="full soft"
                     onClick={() => open({ kind: "copy", rid })}
@@ -1365,7 +1402,7 @@ function Work({ user }) {
           </>
         ) : tab < 2 ? (
           <>
-            {tab === 0 && <Today ctx={ctx} />}
+            {on("today") && tab === 0 && <Today ctx={ctx} />}
             <div className="row">
               <h1>{tab ? work : t("Munkahelyek", "Arbeitsorte")}</h1>
               <button className="primary" onClick={() => detail("places")}>
@@ -1474,6 +1511,7 @@ function Work({ user }) {
         ) : (
           <>
             <h1>{more}</h1>
+            <Links ctx={ctx} />
             <Tools ctx={ctx} />
             <OfficeTools ctx={ctx} />
             <section>
@@ -1573,7 +1611,9 @@ function Work({ user }) {
             <Icon label={cancel()} onClick={close}>
               <X />
             </Icon>
-            {modal.kind === "office" ? (
+            {modal.kind === "balance" ? (
+              <Balance ctx={ctx} modal={modal} Gallery={Gallery} />
+            ) : modal.kind === "office" ? (
               <Office ctx={ctx} modal={modal} />
             ) : ["calendar", "copy", "supplies", "pack", "templates"].includes(
                 modal.kind,
@@ -1589,7 +1629,7 @@ function Work({ user }) {
                   complete(s === stamp(now) ? Date.now() : +new Date(s));
                 }}
               >
-                <Closing ctx={ctx} v={v} />
+                {on("closing") && <Closing ctx={ctx} v={v} />}
                 <h2>{t("Mikor végeztél?", "Wann warst du fertig?")}</h2>
                 <input
                   required

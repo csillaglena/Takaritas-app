@@ -28,11 +28,19 @@ Magyar és német nyelvű takarítási napló. A GitHub Pages webhely forrása a
 - A Mázli és a Továbbiak menüből is eléred a német mondatokat és az üzenetfordítót. Az ismert kifejezések helyben fordíthatók. Ismeretlen német üzenetet csak külön jóváhagyás után kap a MyMemory. A magyar tudnivalók és bevásárlási tételek az alkalmazás meglévő automatikus fordítási beállítását követik. Bizalmas adatot ne írj fordításra szánt mezőbe. A cím, a kapcsolattartó, a telefonszám, a kulcsok és a képek külön mezőit az app nem küldi fordításra.
 - A lezárt látogatás összegzésénél készül a német munkalap. A munkahely Helyettesítés gombjával magyar vagy német lapot készíthetsz. Minden megnyitáskor külön kell engedélyezni a telefonszámot és a nálad lévő kulcsokat. Ellenőrizd az előnézetet, mert a szabad szövegben szereplő adatokat az app nem szűri ki, és hiányzó fordításnál az eredeti szöveget használja.
 
+## 4. szakasz – Áttekintés és elszámolás
+
+- A munkahelyen a Díjazás és időterv gombbal választhatsz órabért vagy alkalmankénti fix árat euróban. Percben megadhatod az egész munka és a helyiségek tervezett idejét. A munkahely átlaga a lezárt alkalmak szünetek nélküli idejét, a helyiségeké csak a mért alkalmakat használja.
+- A lezárt munka összegzésében a Munka részletei mutatja a tervet és a tényleges időket. Beírható az egyedi összeg, a megtett kilométer és az útidő percben. A Kifizetve pipa az egész alkalomra szól. A mentett díj későbbi árváltozáskor megmarad. A korábbi, díj nélküli munkák az első beállított díjat kapják, ezt egyenként felülírhatod.
+- Továbbiak → Havi elszámolás. Az összegek a munkakezdés hónapjához tartoznak. Az óradíjas összeget másodpercpontos nettó időből, alkalmanként egész centre kerekítjük. A várható bevétel az elvégzett, a folyamatban lévő és a mai vagy későbbi tervezett munkák összege a választott hónapban. Az óradíjas becslés alapja a megadott idő vagy a korábbi átlag. Az ár vagy idő hiányában kihagyott munkák darabszámát külön jelezzük. A bevételből a kiadásokat nem vonjuk le. A nyitott munkák listája minden hónapot átfog.
+- Az Új kiadás gombbal adj meg megnevezést, dátumot és összeget. Mentés után nyisd meg a tételt, majd válaszd a Számlafotó gombot. A bizonylatok a többi fotóval közös keretet használják. Őrizd meg az eredetit. A pénzügyi mezők és a bizonylatok nem kerülnek a PDF-ekbe. A megosztásra szánt nevekbe és szabad szövegekbe ne írj bizalmas adatot.
+- A Továbbiak → Keresés a jegyzetekben és a látogatásokban is keres, az ékezetek elhagyhatók. A Beállítások alatt kapcsolható a sötét mód, a nagy betűméret és külön-külön az egyes funkciók. A kapcsolók a felületet szabályozzák, a mentett tételek, díjak és ismétlődési szabályok megmaradnak.
+
 ## Adatmodell
 
 A v1 napló egy verziószámmal védett JSON dokumentum. Az azonosítók a rendezéstől függetlenek. A látogatás saját másolatban őrzi a munkahely nevét, a helyiségeket, teendőket és időszakaszokat. A kézi jelenléti sor is látogatás. Az eltérő szerkesztések külön változatként maradnak meg. A visszatöltés új azonosítóval választja el az előző állapotot.
 
-Az időpontok, sablonok, pakolólisták, kapcsolatok, kulcsok, mellékletek és mondatok a meglévő naplóban vannak. A bevásárlási tételek a settings gyűjteményben saját azonosítót és stock jelölést kapnak. A pénzügyi adatoknak fenntartott mezők egyik PDF-be sem kerülnek bele. A frissítéshez nem kell új SQL-parancsot futtatni.
+Az időpontok, sablonok, pakolólisták, kapcsolatok, kulcsok, mellékletek és mondatok a meglévő naplóban vannak. A bevásárlási tételek a settings gyűjteményben saját azonosítót és stock jelölést kapnak. A munkahelyi díjak és tervek a settings, az alkalmankénti elszámolások a payments, a kiadások az expenses gyűjteményben vannak. A frissítéshez nem kell új SQL-parancsot futtatni.
 
 ## Fejlesztés
 

@@ -152,6 +152,38 @@ async function checkMazli(page, place) {
 async function run() {
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   url = "http://127.0.0.1:" + server.address().port;
+  if (process.argv.includes("--balance")) {
+    const { blank } = await import("../src/model.mjs");
+    for (const width of [390, 1366]) {
+      row = { rev: 0, data: blank() };
+      const d = row.data,
+        start = +new Date(new Date().setHours(8, 0, 0, 0));
+      d.places.p = { id: "p", hu: "Minta", next: "", order: 0 };
+      d.rooms.r = { id: "r", hu: "Konyha", parent: "p", order: 0 };
+      d.notes.n = { id: "n", hu: "Függöny", parent: "p" };
+      d.visits.v = {
+        id: "v",
+        hu: "Üveg",
+        parent: "p",
+        place: "Minta",
+        start,
+        end: start + 7200000,
+        breaks: [[start, start + 1800000]],
+        rooms: [
+          {
+            id: "r",
+            hu: "Konyha",
+            tasks: [{ id: "a", hu: "Porszívózás", done: true }],
+            spans: [[start, start + 1800000]],
+          },
+        ],
+      };
+      p = await browser(width, 844);
+      await require("./phase4.cjs")(p, out, synced, () => row.data);
+      await p.context().close();
+    }
+    return;
+  }
   if (process.argv.includes("--office")) {
     const { blank } = await import("../src/model.mjs");
     for (const width of [390, 1366]) {
