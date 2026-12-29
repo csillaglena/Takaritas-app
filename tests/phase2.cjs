@@ -106,6 +106,7 @@ module.exports = async function test(page, out) {
   await click("Munka indítása");
   await click("Főbejárat");
   for (const [name, value] of [
+    ["Ablakpucolás", "periodic"],
     ["Heti munka", "week"],
     ["Csak ma", "once"],
     ["Pótlás", "once"],
@@ -115,8 +116,16 @@ module.exports = async function test(page, out) {
       .click();
     await field("hu").fill(name);
     await field("frequency").selectOption(value);
+    if (value === "periodic") {
+      await field("lastCleaned").fill("2025-01-01");
+      await shot("periodic");
+    }
     await save();
   }
+  await page
+    .getByText(/^Ablakpucolás/)
+    .first()
+    .click();
   await page
     .getByText(/^Heti munka/)
     .first()
@@ -137,11 +146,16 @@ module.exports = async function test(page, out) {
   await click("Kezdőlap");
   assert.equal(await page.locator(".today-place").count(), 0);
   await page.locator(".grid button").filter({ hasText: "Napfény" }).click();
+  await page.getByText("Időszakos feladatok").waitFor();
   await click("Munka indítása");
   await click("Főbejárat");
   await page.getByText("Pótlás", { exact: false }).first().waitFor();
   assert.equal(await page.getByText("Csak ma").count(), 0);
   assert.equal(await page.getByText("Heti munka").count(), 0);
+  assert.equal(
+    await page.locator(".item").filter({ hasText: "Ablakpucolás" }).count(),
+    0,
+  );
   await click("DE");
   await click("Mehr");
   await click("Kalender");

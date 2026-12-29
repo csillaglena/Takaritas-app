@@ -795,9 +795,11 @@ function Work({ user }) {
                       <small className="task-tag">
                         {r.frequency === "once"
                           ? t("Egyszeri", "Einmalig")
-                          : r.frequency === "week"
-                            ? t("Hetente", "Wöchentlich")
-                            : t("Havonta", "Monatlich")}
+                          : r.frequency === "periodic"
+                            ? t("1,5–2 havonta", "Alle 1,5–2 Monate")
+                            : r.frequency === "week"
+                              ? t("Hetente", "Wöchentlich")
+                              : t("Havonta", "Monatlich")}
                       </small>
                     )}
                 </span>
@@ -913,6 +915,9 @@ function Work({ user }) {
       }
       if (k === "tasks") {
         data.frequency = f.frequency ?? r?.frequency ?? "all";
+        if (f.lastCleaned && data.frequency === "periodic")
+          data.lastCleaned = f.lastCleaned;
+        else if (f.frequency) delete data.lastCleaned;
         if (data.frequency === "once") data.day = f.frequency ? today : r.day;
         else delete data.day;
       }
@@ -978,8 +983,13 @@ function Work({ user }) {
           if (room) {
             let task = room.tasks.find((b) => b.id === key);
             if (task) Object.assign(task, data);
-            else {
-              room.tasks.push(data);
+            else if (
+              data.frequency !== "periodic" ||
+              dueTasks(x, x.rooms[parent], today).some(
+                (item) => item.id === key,
+              )
+            ) {
+              room.tasks.push({ ...data });
               room.done = false;
             }
           }
@@ -1059,7 +1069,7 @@ function Work({ user }) {
           </label>
         )}
         {on("speak") && !isPlace && <Speak t={t} />}
-        {k === "tasks" && <Frequency on={on} t={t} r={r} />}
+        {k === "tasks" && <Frequency today={today} on={on} t={t} r={r} />}
         {r && ["rooms", "tasks"].includes(k) && (
           <div className="row">
             {t("Sorrend", "Reihenfolge")} {index + 1}/{entries.length}

@@ -58,3 +58,7 @@ Node 24, npm ci, npm run build, npm test. A böngészőteszt Chromiumot és pdft
 A havi nézetben egy nap kiválasztása megmutatja az időpontokat és a helyszíneket. A jelmagyarázatban a munkahely nevére koppintva módosítható a szín és a heti rugalmas tervezés. A Büro, iroda, Praxis vagy rendelő néven felismert helyek alapból heti egy alkalommal szerepelnek a tervezőben. A javasolt időpont mentésig módosítható. A heti állapot hétfőtől vasárnapig a tényleges látogatásokat követi. A hétvégi figyelmeztetés a naptárban látható.
 
 Az Esti kör 17 órától mutatja a még hátralévő időpontokat. A nyíllal átrendezhető a napi sorrend az időpontok megtartásával. A következő helyszínen külön indítható az időmérés.
+
+### Időszakos feladatok
+
+Egy helyiségben a Feladat hozzáadásánál választható az **1,5–2 havonta** gyakoriság. Az utolsó elvégzés dátuma megadható. Dátum nélkül az első alkalommal már megjelenik. A munkahely adatlapján látható a következő időszak, a feladatlistában pedig a 45. naptól szerepel a feladat. Két naptári hónap után az adatlap jelzi a késést. A számítás a megadott dátum és az adott feladatot kipipálva tartalmazó lezárt munkák közül a legutóbbi napot veszi alapul. A kihagyott feladat továbbra is esedékes marad.

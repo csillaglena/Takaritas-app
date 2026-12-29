@@ -180,6 +180,22 @@ export function pickSlot(d, p, time) {
   )[0]?.key;
 }
 
+// Use completed visits only. Skipping a task never postpones its deadline.
+export function taskWindow(d, room, task) {
+  let last = task.lastCleaned || "";
+  for (const visit of list(d.visits, room.parent)) {
+    const item = visit.rooms
+      .find((r) => r.id === room.id)
+      ?.tasks.find((a) => a.id === task.id);
+    if (item?.done && !item.skipped) {
+      const date = dayOf(visit.start);
+      if (date > last) last = date;
+    }
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(last) || !Number.isFinite(Date.parse(last)))
+    return null;
+  return { last, from: shiftDay(last, 45), until: shiftMonth(last, 2) };
+}
 export function dueTasks(d, room, today) {
   if (!room) return [];
   const history = list(d.visits, room.parent).sort((a, b) => b.start - a.start);
@@ -191,6 +207,10 @@ export function dueTasks(d, room, today) {
     }
   }
   return list(d.tasks, room.id).filter((task) => {
+    if (task.frequency === "periodic") {
+      const range = taskWindow(d, room, task);
+      return !range || today >= range.from;
+    }
     const previous = latest.get(task.id);
     if (previous?.skipped) return true;
     if (task.frequency === "once") return task.day === today;
