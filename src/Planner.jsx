@@ -68,10 +68,12 @@ export function Today({ ctx }) {
         <h2>
           {t("Ma", "Heute")} <small>{local(today, t)}</small>
         </h2>
-        <button onClick={() => open({ kind: "calendar" })}>
-          <CalendarDays />
-          {t("Naptár", "Kalender")}
-        </button>
+        {ctx.on("calendar") && (
+          <button onClick={() => open({ kind: "calendar" })}>
+            <CalendarDays />
+            {t("Naptár", "Kalender")}
+          </button>
+        )}
       </div>
       {holiday && <div className="holiday">{t(...holiday)}</div>}
       {events.map((a) => (
@@ -90,7 +92,7 @@ export function Today({ ctx }) {
           {t("Ma nincs több tervezett munka.", "Heute keine weiteren Termine.")}
         </p>
       )}
-      {groups.length > 0 && (
+      {ctx.on("pack") && groups.length > 0 && (
         <button className="bag full" onClick={() => open({ kind: "pack" })}>
           <ShoppingBag />
           <span>
@@ -103,7 +105,7 @@ export function Today({ ctx }) {
           </b>
         </button>
       )}
-      {!groups.length && (events.length || d.active) ? (
+      {ctx.on("pack") && !groups.length && (events.length || d.active) ? (
         <button className="full soft" onClick={() => open({ kind: "pack" })}>
           <ShoppingBag />
           {t("Pakolólista", "Packliste")}
@@ -112,7 +114,8 @@ export function Today({ ctx }) {
     </section>
   );
 }
-export function Tools({ ctx: { t, open } }) {
+export function Tools({ ctx: { t, open, on } }) {
+  if (!["templates", "calendar", "pack"].some(on)) return null;
   return (
     <section className="tool-list">
       {[
@@ -123,21 +126,27 @@ export function Tools({ ctx: { t, open } }) {
           Layers,
           t("Munkahelysablonok", "Vorlagen für Arbeitsorte"),
         ],
-      ].map(([kind, Icon, title]) => (
-        <button className="full row" key={kind} onClick={() => open({ kind })}>
-          <Icon />
-          <span>{title}</span>
-          <ChevronRight />
-        </button>
-      ))}
+      ]
+        .filter(([k]) => on(k))
+        .map(([kind, Icon, title]) => (
+          <button
+            className="full row"
+            key={kind}
+            onClick={() => open({ kind })}
+          >
+            <Icon />
+            <span>{title}</span>
+            <ChevronRight />
+          </button>
+        ))}
     </section>
   );
 }
-export function PlaceFields({ r, ctx: { t, d } }) {
+export function PlaceFields({ r, ctx: { t, d, on } }) {
   const [date, setDate] = useState(r?.next || "");
   return (
     <>
-      {!r && (
+      {on("templates") && !r && (
         <label>
           {t("Sablon", "Vorlage")}
           <select name="template">
@@ -162,39 +171,41 @@ export function PlaceFields({ r, ctx: { t, d } }) {
           onChange={(e) => setDate(e.target.value)}
         />
       </label>
-      <label>
-        {t("Ismétlődés", "Wiederholung")}
-        <select
-          name="interval"
-          disabled={!date}
-          defaultValue={r?.interval || 0}
-        >
-          {[0, 1, 7, 14, 21, 28, -1].map((n, i) => (
-            <option key={n} value={n}>
-              {t(
-                [
-                  "Nincs",
-                  "Naponta",
-                  "Hetente",
-                  "Kéthetente",
-                  "Háromhetente",
-                  "Négyhetente",
-                  "Havonta",
-                ][i],
-                [
-                  "Keine",
-                  "Täglich",
-                  "Wöchentlich",
-                  "Alle zwei Wochen",
-                  "Alle drei Wochen",
-                  "Alle vier Wochen",
-                  "Monatlich",
-                ][i],
-              )}
-            </option>
-          ))}
-        </select>
-      </label>
+      {on("repeat") && (
+        <label>
+          {t("Ismétlődés", "Wiederholung")}
+          <select
+            name="interval"
+            disabled={!date}
+            defaultValue={r?.interval || 0}
+          >
+            {[0, 1, 7, 14, 21, 28, -1].map((n, i) => (
+              <option key={n} value={n}>
+                {t(
+                  [
+                    "Nincs",
+                    "Naponta",
+                    "Hetente",
+                    "Kéthetente",
+                    "Háromhetente",
+                    "Négyhetente",
+                    "Havonta",
+                  ][i],
+                  [
+                    "Keine",
+                    "Täglich",
+                    "Wöchentlich",
+                    "Alle zwei Wochen",
+                    "Alle drei Wochen",
+                    "Alle vier Wochen",
+                    "Monatlich",
+                  ][i],
+                )}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {date && (
         <small>
           {new Date(date).toLocaleDateString(t("hu-HU", "de-AT"), {
@@ -203,7 +214,7 @@ export function PlaceFields({ r, ctx: { t, d } }) {
           · {date.slice(11)}
         </small>
       )}
-      {r?.interval ? (
+      {on("repeat") && r?.interval ? (
         <p>
           {t(
             "Ez az egész sorozatot módosítja. Egy alkalomhoz használd a naptárt.",
@@ -214,7 +225,13 @@ export function PlaceFields({ r, ctx: { t, d } }) {
     </>
   );
 }
-export function Frequency({ r, t }) {
+export function Frequency({ r, t, on }) {
+  if (
+    (!on("frequency") && !on("once")) ||
+    (r?.frequency === "once" && !on("once")) ||
+    (["week", "month"].includes(r?.frequency) && !on("frequency"))
+  )
+    return null;
   return (
     <label>
       {t("Gyakoriság", "Häufigkeit")}
@@ -222,11 +239,17 @@ export function Frequency({ r, t }) {
         <option value="all">
           {t("Minden alkalommal", "Bei jedem Besuch")}
         </option>
-        <option value="week">{t("Hetente", "Wöchentlich")}</option>
-        <option value="month">{t("Havonta", "Monatlich")}</option>
-        <option value="once">
-          {t("Egyszeri · csak ma", "Einmalig · nur heute")}
-        </option>
+        {on("frequency") && (
+          <>
+            <option value="week">{t("Hetente", "Wöchentlich")}</option>
+            <option value="month">{t("Havonta", "Monatlich")}</option>
+          </>
+        )}
+        {on("once") && (
+          <option value="once">
+            {t("Egyszeri · csak ma", "Einmalig · nur heute")}
+          </option>
+        )}
       </select>
     </label>
   );
@@ -263,26 +286,32 @@ export function PlaceTools({ ctx, p, slot }) {
   const { open, t, d } = ctx;
   return (
     <>
-      <button
-        className="full row"
-        onClick={() =>
-          open({ kind: "calendar", day: slot?.at.slice(0, 10), pid: p.id })
-        }
-      >
-        <CalendarDays />
-        {slot
-          ? slotLabel(slot.at, t)
-          : t("Időpont hozzáadása", "Termin hinzufügen")}
-        <ChevronRight />
-      </button>
-      {slot && <Export slot={slot} p={p} t={t} />}
-      <button
-        className="full"
-        onClick={() => open({ kind: "supplies", pid: p.id })}
-      >
-        <ShoppingBag />
-        {t("Mit vigyek?", "Was mitnehmen?")} ({list(d.supplies, p.id).length})
-      </button>
+      {ctx.on("calendar") ? (
+        <button
+          className="full row"
+          onClick={() =>
+            open({ kind: "calendar", day: slot?.at.slice(0, 10), pid: p.id })
+          }
+        >
+          <CalendarDays />
+          {slot
+            ? slotLabel(slot.at, t)
+            : t("Időpont hozzáadása", "Termin hinzufügen")}
+          <ChevronRight />
+        </button>
+      ) : (
+        <p>{slot ? slotLabel(slot.at, t) : "—"}</p>
+      )}
+      {ctx.on("ics") && slot && <Export slot={slot} p={p} t={t} />}
+      {ctx.on("pack") && (
+        <button
+          className="full"
+          onClick={() => open({ kind: "supplies", pid: p.id })}
+        >
+          <ShoppingBag />
+          {t("Mit vigyek?", "Was mitnehmen?")} ({list(d.supplies, p.id).length})
+        </button>
+      )}
     </>
   );
 }
@@ -444,7 +473,12 @@ function Calendar({ ctx, modal }) {
     </div>
   );
 }
-function Appointment({ ctx: { d, t, edit, go, close }, slot, back, select }) {
+function Appointment({
+  ctx: { d, t, edit, go, close, on },
+  slot,
+  back,
+  select,
+}) {
   const existing = !!slot.key;
   const [action, change] = useState(slot.cancelled ? "cancel" : "move");
   const p = d.places[slot.parent],
@@ -466,6 +500,15 @@ function Appointment({ ctx: { d, t, edit, go, close }, slot, back, select }) {
     select((value?.at || slot.original).slice(0, 10));
     back();
   }
+  if (existing && !on("move"))
+    return (
+      <>
+        <button onClick={back}>{t("Vissza", "Zurück")}</button>
+        <h2>{p.hu}</h2>
+        <p>{slotLabel(slot.at, t)}</p>
+        {on("ics") && !slot.cancelled && <Export p={p} t={t} slot={slot} />}
+      </>
+    );
   function submit(e) {
     e.preventDefault();
     const f = Object.fromEntries(new FormData(e.target));
@@ -566,7 +609,9 @@ function Appointment({ ctx: { d, t, edit, go, close }, slot, back, select }) {
         <input name="reason" maxLength="300" defaultValue={slot.reason} />
       </label>
       <button className="primary full">{t("Mentés", "Speichern")}</button>
-      {existing && !slot.cancelled && <Export p={p} t={t} slot={slot} />}
+      {on("ics") && existing && !slot.cancelled && (
+        <Export p={p} t={t} slot={slot} />
+      )}
       {old && (
         <button
           type="button"

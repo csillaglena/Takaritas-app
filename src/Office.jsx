@@ -60,7 +60,19 @@ function Check({ children, ...props }) {
     </label>
   );
 }
-function Menu({ rows }) {
+function Menu({ rows, on }) {
+  rows = rows.filter(([Icon]) =>
+    on(
+      Icon === Languages
+        ? "translate"
+        : Icon === BookOpen
+          ? "phrases"
+          : Icon === ShoppingBasket
+            ? "stock"
+            : "keys",
+    ),
+  );
+  if (!rows.length) return null;
   return (
     <section className="tool-list">
       {rows.map(([Icon, title, fn]) => (
@@ -73,7 +85,7 @@ function Menu({ rows }) {
     </section>
   );
 }
-export function OfficeTools({ ctx: { t, open, d }, messages = false }) {
+export function OfficeTools({ ctx: { t, open, d, on }, messages = false }) {
   const comm = [
     [
       Languages,
@@ -88,6 +100,7 @@ export function OfficeTools({ ctx: { t, open, d }, messages = false }) {
   ];
   return (
     <Menu
+      on={on}
       rows={
         messages
           ? comm
@@ -112,12 +125,12 @@ export function OfficeTools({ ctx: { t, open, d }, messages = false }) {
     />
   );
 }
-export function PlaceInfo({ ctx: { d, t, open, name }, pid, rid }) {
+export function PlaceInfo({ ctx: { d, t, open, name, on }, pid, rid }) {
   const c = d.contacts[pid],
     show = (page) => launch(open, page, pid);
   return (
     <>
-      {c?.hu && (
+      {on("notice") && c?.hu && (
         <div className="permanent">
           <ClipboardCheck />
           <div>
@@ -126,51 +139,60 @@ export function PlaceInfo({ ctx: { d, t, open, name }, pid, rid }) {
           </div>
         </div>
       )}
-      {!rid && (
-        <section className="office-actions">
-          {c?.address && (
-            <a
-              href={
-                "https://maps.apple.com/?daddr=" + encodeURIComponent(c.address)
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
-              <MapPin />
-              {c.address}
-            </a>
-          )}
-          {c?.phone ? (
-            <a href={phoneLink(c.phone)}>
-              <Phone />
-              {c.contact} {c.phone}
-            </a>
-          ) : (
-            c?.contact && <b>{c.contact}</b>
-          )}
-          <div>
-            {[
-              [Pencil, t("Adatok", "Details"), "info"],
-              [KeyRound, t("Kulcsok", "Schlüssel"), "keys"],
-              [ShoppingBasket, t("Beszerzés", "Einkauf"), "stock"],
-              [FileText, t("Helyettesítés", "Vertretung"), "cover"],
-            ].map(([Icon, label, page]) => (
-              <button key={page} onClick={() => show(page)}>
-                <Icon />
-                {label}
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
+      {!rid &&
+        ["info", "notice", "closing", "keys", "stock", "cover"].some(on) && (
+          <section className="office-actions">
+            {on("info") && c?.address && (
+              <a
+                href={
+                  "https://maps.apple.com/?daddr=" +
+                  encodeURIComponent(c.address)
+                }
+                target="_blank"
+                rel="noreferrer"
+              >
+                <MapPin />
+                {c.address}
+              </a>
+            )}
+            {on("info") &&
+              (c?.phone ? (
+                <a href={phoneLink(c.phone)}>
+                  <Phone />
+                  {c.contact} {c.phone}
+                </a>
+              ) : (
+                c?.contact && <b>{c.contact}</b>
+              ))}
+            <div>
+              {[
+                [Pencil, t("Adatok", "Details"), "info"],
+                [KeyRound, t("Kulcsok", "Schlüssel"), "keys"],
+                [ShoppingBasket, t("Beszerzés", "Einkauf"), "stock"],
+                [FileText, t("Helyettesítés", "Vertretung"), "cover"],
+              ]
+                .filter(([, , page]) =>
+                  page === "info"
+                    ? ["info", "notice", "closing"].some(on)
+                    : on(page),
+                )
+                .map(([Icon, label, page]) => (
+                  <button key={page} onClick={() => show(page)}>
+                    <Icon />
+                    {label}
+                  </button>
+                ))}
+            </div>
+          </section>
+        )}
     </>
   );
 }
-function Info({ ctx: { d, t, edit, close }, pid }) {
+function Info({ ctx: { d, t, edit, close, on }, pid }) {
   const c = d.contacts[pid];
   function save(e) {
     e.preventDefault();
-    const f = fields(e);
+    const f = { ...c, ...fields(e) };
     if (
       c &&
       ["contact", "address", "phone", "hu"].some((k) => c[k] && !f[k]) &&
@@ -180,7 +202,9 @@ function Info({ ctx: { d, t, edit, close }, pid }) {
     const data = {
       ...f,
       id: pid,
-      checks: closing.map((_, i) => !!f["c" + i]),
+      checks: on("closing")
+        ? closing.map((_, i) => e.currentTarget.elements["c" + i].checked)
+        : c?.checks,
       de: (c?.hu !== f.hu && c?.de === f.de ? "" : f.de) || lookup(f.hu) || "",
     };
     edit((x) => {
@@ -198,42 +222,55 @@ function Info({ ctx: { d, t, edit, close }, pid }) {
   return (
     <form onSubmit={save}>
       <h2>{d.places[pid]?.hu}</h2>
-      {[
-        ["address", "Cím", "Adresse"],
-        ["contact", "Kapcsolattartó", "Kontaktperson"],
-        ["phone", "Telefonszám", "Telefonnummer"],
-      ].map(([k, h, g]) => (
-        <label key={k}>
-          {t(h, g)}
-          <input
-            name={k}
-            type={k === "phone" ? "tel" : "text"}
-            pattern={k === "phone" ? "[+0-9 .\\(\\)\\-]+" : undefined}
-            maxLength="200"
-            defaultValue={c?.[k]}
-          />
-        </label>
-      ))}
-      <label>
-        {t("Állandó tudnivalók", "Wichtige Hinweise")} · HU
-        <textarea name="hu" maxLength="800" defaultValue={c?.hu} />
-      </label>
-      <label>
-        Deutsch
-        <textarea name="de" maxLength="1200" defaultValue={c?.de} />
-      </label>
-      <small>
-        {t(
-          "Bizalmas adatot ne írj a fordítandó szövegbe.",
-          "Keine vertraulichen Angaben in Übersetzungstexte eintragen.",
-        )}
-      </small>
-      <h3>{t("Záráskor ellenőrizd", "Vor dem Abschließen prüfen")}</h3>
-      {closing.map((pair, i) => (
-        <Check key={i} name={"c" + i} defaultChecked={c?.checks?.[i] ?? true}>
-          {t(...pair)}
-        </Check>
-      ))}
+      {on("info") &&
+        [
+          ["address", "Cím", "Adresse"],
+          ["contact", "Kapcsolattartó", "Kontaktperson"],
+          ["phone", "Telefonszám", "Telefonnummer"],
+        ].map(([k, h, g]) => (
+          <label key={k}>
+            {t(h, g)}
+            <input
+              name={k}
+              type={k === "phone" ? "tel" : "text"}
+              pattern={k === "phone" ? "[+0-9 .\\(\\)\\-]+" : undefined}
+              maxLength="200"
+              defaultValue={c?.[k]}
+            />
+          </label>
+        ))}
+      {on("notice") && (
+        <>
+          <label>
+            {t("Állandó tudnivalók", "Wichtige Hinweise")} · HU
+            <textarea name="hu" maxLength="800" defaultValue={c?.hu} />
+          </label>
+          <label>
+            Deutsch
+            <textarea name="de" maxLength="1200" defaultValue={c?.de} />
+          </label>
+          <small>
+            {t(
+              "Bizalmas adatot ne írj a fordítandó szövegbe.",
+              "Keine vertraulichen Angaben in Übersetzungstexte eintragen.",
+            )}
+          </small>
+        </>
+      )}
+      {on("closing") && (
+        <>
+          <h3>{t("Záráskor ellenőrizd", "Vor dem Abschließen prüfen")}</h3>
+          {closing.map((pair, i) => (
+            <Check
+              key={i}
+              name={"c" + i}
+              defaultChecked={c?.checks?.[i] ?? true}
+            >
+              {t(...pair)}
+            </Check>
+          ))}
+        </>
+      )}
       <button className="primary full">{t("Mentés", "Speichern")}</button>
     </form>
   );
@@ -514,9 +551,10 @@ async function smallImage(file) {
     URL.revokeObjectURL(url);
   }
 }
-function Gallery({ ctx: { t, d, edit, name }, parent }) {
+export function Gallery({ ctx: { t, d, edit, name }, parent }) {
   const [busy, set] = useState(false),
-    owner = d.rooms[parent] || d.notes[parent];
+    owner = d.rooms[parent] ||
+      d.notes[parent] || { hu: d.expenses[parent]?.title };
   async function add(e) {
     const file = e.target.files[0];
     e.target.value = "";
@@ -526,7 +564,7 @@ function Gallery({ ctx: { t, d, edit, name }, parent }) {
       const src = await smallImage(file),
         key = id();
       await edit((x) => {
-        if (!x.rooms[parent] && !x.notes[parent]) return;
+        if (!x.rooms[parent] && !x.notes[parent] && !x.expenses[parent]) return;
         if (photoSize(x) + src.length > limit)
           return alert(
             t(
@@ -680,7 +718,7 @@ export function Speak({ t, text }) {
     </button>
   );
 }
-function Phrases({ ctx: { t, d, edit } }) {
+function Phrases({ ctx: { t, d, edit, on } }) {
   const [current, set] = useState(null),
     [copied, mark] = useState("");
   if (current)
@@ -715,7 +753,7 @@ function Phrases({ ctx: { t, d, edit } }) {
             defaultValue={current.de}
           />
         </label>
-        <Speak t={t} />
+        {on("speak") && <Speak t={t} />}
         <button className="primary full">{t("Mentés", "Speichern")}</button>
         {current.id && (
           <button
@@ -763,7 +801,7 @@ function Phrases({ ctx: { t, d, edit } }) {
                 ? t("Másolva", "Kopiert")
                 : t("Másolás", "Kopieren")}
             </button>
-            <Speak text={a.de} t={t} />
+            {on("speak") && <Speak text={a.de} t={t} />}
             <button
               aria-label={t("Szerkesztés", "Bearbeiten")}
               onClick={() => {
@@ -784,7 +822,7 @@ const norm = (s) =>
     .trim()
     .toLowerCase()
     .replace(/[.!?]+$/, "");
-function Translate({ ctx: { t, d, edit, close, name } }) {
+function Translate({ ctx: { t, d, edit, close, name, on } }) {
   const [text, write] = useState(""),
     [result, set] = useState(""),
     [status, msg] = useState(""),
@@ -902,7 +940,7 @@ function Translate({ ctx: { t, d, edit, close, name } }) {
           <Languages />
           {busy ? "…" : t("Fordítás magyarra", "Ins Ungarische")}
         </button>
-        {text && <Speak t={t} text={text} />}
+        {on("speak") && text && <Speak t={t} text={text} />}
       </div>
       {status && <p>{status}</p>}
       <label>
@@ -932,11 +970,12 @@ function Translate({ ctx: { t, d, edit, close, name } }) {
               <option value="">
                 {t("Következő alkalom · jegyzet", "Nächster Besuch · Notiz")}
               </option>
-              {list(d.rooms, pid).map((r) => (
-                <option key={r.id} value={r.id}>
-                  {t("Ma", "Heute")} · {name(r)}
-                </option>
-              ))}
+              {on("once") &&
+                list(d.rooms, pid).map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {t("Ma", "Heute")} · {name(r)}
+                  </option>
+                ))}
             </select>
           </label>
           <button
@@ -957,7 +996,7 @@ function Translate({ ctx: { t, d, edit, close, name } }) {
     </form>
   );
 }
-function Export({ ctx: { t, d }, pid, visit }) {
+function Export({ ctx: { t, d, on }, pid, visit }) {
   const [de, set] = useState(!!visit || t(false, true)),
     [picked, choose] = useState({}),
     [busy, wait] = useState(false);
@@ -981,7 +1020,8 @@ function Export({ ctx: { t, d }, pid, visit }) {
     add("time", "Arbeitszeit", [duration(net(visit), true)]);
   } else {
     add("place", lang("Munkahely", "Arbeitsort"), [d.places[pid]?.hu]);
-    add("info", lang("Tudnivalók", "Hinweise"), [c?.hu && display(c)]);
+    if (on("notice"))
+      add("info", lang("Tudnivalók", "Hinweise"), [c?.hu && display(c)]);
   }
   for (const room of visit ? visit.rooms : list(d.rooms, pid)) {
     const tasks = visit
@@ -995,15 +1035,17 @@ function Export({ ctx: { t, d }, pid, visit }) {
       );
   }
   if (!visit) {
-    add("phone", lang("Telefonszám", "Telefon"), [c?.phone], true);
-    add(
-      "keys",
-      lang("Nálam lévő kulcsok", "Schlüssel bei mir"),
-      list(d.keys, pid)
-        .filter((r) => !r.returned)
-        .map((r) => r.label + " · " + r.received),
-      true,
-    );
+    if (on("info"))
+      add("phone", lang("Telefonszám", "Telefon"), [c?.phone], true);
+    if (on("keys"))
+      add(
+        "keys",
+        lang("Nálam lévő kulcsok", "Schlüssel bei mir"),
+        list(d.keys, pid)
+          .filter((r) => !r.returned)
+          .map((r) => r.label + " · " + r.received),
+        true,
+      );
   }
   const selectedGroups = groups
     .filter((g) => g.selected)
