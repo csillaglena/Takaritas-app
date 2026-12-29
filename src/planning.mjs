@@ -54,6 +54,23 @@ export function holidays(y) {
   return days;
 }
 
+export const WEEKEND = -2,
+  LONG_WEEKEND = -3;
+const weekdayRules = new Map([
+  [WEEKEND, [6, 0]],
+  [LONG_WEEKEND, [5, 6, 0]],
+]);
+export function matchesDay(interval, day) {
+  const days = weekdayRules.get(Number(interval));
+  return !days || days.includes(new Date(day).getUTCDay());
+}
+export function firstDay(interval, day) {
+  for (let i = 0; i < 7; i++) {
+    const candidate = shiftDay(day, i);
+    if (matchesDay(interval, candidate)) return candidate;
+  }
+}
+
 // A move belongs to the original slot, even if it falls in a different month.
 export function occurrences(d, p, from, until, history = false) {
   const result = [],
@@ -72,9 +89,11 @@ export function occurrences(d, p, from, until, history = false) {
   if (p.next) {
     const anchor = p.next.slice(0, 10),
       time = p.next.slice(10);
-    const step = [-1, 1, 7, 14, 21, 28].includes(Number(p.interval))
-      ? Number(p.interval)
-      : 0;
+    const step = weekdayRules.has(Number(p.interval))
+      ? 1
+      : [-1, 1, 2, 7, 14, 21, 28].includes(Number(p.interval))
+        ? Number(p.interval)
+        : 0;
     let i =
       step > 0
         ? Math.max(
@@ -97,6 +116,7 @@ export function occurrences(d, p, from, until, history = false) {
         step === -1 ? shiftMonth(anchor, i) : shiftDay(anchor, step * i);
       const at = date + time;
       if (at >= until) break;
+      if (!matchesDay(p.interval, date)) continue;
       const key = p.id + "@" + (p.series || "initial") + "@" + at;
       if (at >= from && !d.appointments[key])
         append({ key, parent: p.id, original: at, at });
