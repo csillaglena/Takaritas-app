@@ -82,7 +82,26 @@ assert(
     .split("\r\n")
     .every((l) => Buffer.byteLength(l) <= 75),
 );
-assert.equal(templates(db).length, 3);
+assert.equal(templates(db).length, 5);
+const demo = blank();
+for (const [key, names] of [
+  [
+    "restaurant",
+    ["Vorderer Bereich", "Hinterer Bereich", "Damen-WC", "Herren-WC"],
+  ],
+  ["practice", ["Rezeption", "Wartezimmer", "Behandlungsraum", "WC"]],
+]) {
+  applyTemplate(demo, key, key);
+  const rooms = Object.values(demo.rooms).filter((r) => r.parent === key);
+  assert.deepEqual(
+    rooms.map((r) => r.de),
+    names,
+  );
+  for (const room of rooms) {
+    const tasks = Object.values(demo.tasks).filter((t) => t.parent === room.id);
+    assert(tasks.length && tasks.every((t) => t.de && t.hu));
+  }
+}
 applyTemplate(db, "p", "flat");
 const r = Object.values(db.rooms)[0],
   task = Object.values(db.tasks)[0];
