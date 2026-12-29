@@ -35,7 +35,7 @@ export function report(visits, month, de) {
       ),
   };
 }
-export async function pdf(rows, month, l) {
+async function documentWithFont() {
   let doc = new jsPDF(),
     bytes = new Uint8Array(await (await fetch("./font.ttf")).arrayBuffer());
   doc.addFileToVFS(
@@ -44,6 +44,10 @@ export async function pdf(rows, month, l) {
   );
   doc.addFont("font.ttf", "Open", "normal");
   doc.setFont("Open");
+  return doc;
+}
+export async function pdf(rows, month, l) {
+  const doc = await documentWithFont();
   const x = [12, 39, 55, 115, 137, 159, 180];
   let y;
   function header() {
@@ -84,4 +88,43 @@ export async function pdf(rows, month, l) {
   }
   doc.setFontSize(12).text(rows.total, 12, y + 4);
   download(doc.output("blob"), month + "-" + l + ".pdf");
+}
+
+export async function sheet(title, groups, filename) {
+  const doc = await documentWithFont();
+  let y,
+    page = 0;
+  function header() {
+    if (page) doc.addPage();
+    page++;
+    doc.setFillColor("#f0edff").roundedRect(14, 14, 182, 23, 3, 3, "F");
+    doc.setTextColor("#5437bc").setFontSize(18).text(title, 20, 28);
+    doc
+      .setFontSize(10)
+      .text("Ragyogó   /   " + page, 190, 28, { align: "right" });
+    y = 49;
+  }
+  header();
+  for (const { heading, lines } of groups) {
+    if (y > 262) header();
+    doc.setFontSize(13);
+    for (const line of doc.splitTextToSize(heading, 174)) {
+      if (y > 273) header();
+      doc.setFontSize(13).setTextColor("#5533ae").text(line, 17, y);
+      y += 7;
+    }
+    doc.setFontSize(11);
+    for (const text of lines) {
+      for (const [i, line] of doc.splitTextToSize(text, 165).entries()) {
+        if (y > 279) header();
+        if (i === 0) doc.setFillColor("#9074dc").circle(19, y - 1.3, 0.75, "F");
+        doc.setTextColor("#28233e").setFontSize(11).text(line, 24, y);
+        y += 6;
+      }
+      y += 1;
+    }
+    doc.setDrawColor("#e5e1ef").line(17, y, 193, y);
+    y += 10;
+  }
+  download(doc.output("blob"), filename + ".pdf");
 }

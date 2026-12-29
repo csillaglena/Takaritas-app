@@ -1,3 +1,12 @@
+import {
+  Office,
+  OfficeTools,
+  PlaceInfo,
+  Closing,
+  Photos,
+  Dictate,
+  Speak,
+} from "./Office.jsx";
 import React, { useEffect as effect, useState as state, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
@@ -425,7 +434,15 @@ function Work({ user }) {
     inside = live && v.rooms.find((r) => r.id === rid);
   const pending =
     d &&
-    ["rooms", "tasks", "notes", "visits", "supplies"].flatMap((k) =>
+    [
+      "rooms",
+      "tasks",
+      "notes",
+      "visits",
+      "supplies",
+      "contacts",
+      "settings",
+    ].flatMap((k) =>
       list(d[k])
         .filter((r) => r.hu && !german(r))
         .map((r) => [k, r]),
@@ -643,9 +660,21 @@ function Work({ user }) {
       return;
     edit((x) => {
       delete x[k][r.id];
+      if (k === "places") delete x.contacts[r.id];
+      if (["rooms", "places", "notes"].includes(k)) {
+        for (const photo of list(x.attachments)) {
+          if (
+            photo.parent === r.id ||
+            (k === "places" &&
+              (x.notes[photo.parent]?.parent === r.id ||
+                x.rooms[photo.parent]?.parent === r.id))
+          )
+            delete x.attachments[photo.id];
+        }
+      }
       if (k === "places" || k === "rooms") {
         if (k === "places")
-          for (const group of ["supplies", "appointments"])
+          for (const group of ["supplies", "appointments", "keys", "settings"])
             for (const entry of list(x[group], r.id)) delete x[group][entry.id];
         for (let a of list(x.rooms, r.id)) delete x.rooms[a.id];
         for (let a of list(x.tasks))
@@ -778,6 +807,7 @@ function Work({ user }) {
                   {t("Kimaradt", "Auslassen")}
                 </button>
               )}
+              {k === "notes" && <Photos compact ctx={ctx} parent={r.id} />}
               <Icon
                 label={modify + " • " + name(r)}
                 onClick={() => detail(k, r, parent)}
@@ -964,6 +994,7 @@ function Work({ user }) {
             defaultValue={r?.hu}
           />
         </label>
+        {(k === "notes" || attendance) && <Dictate t={t} />}
         {isPlace ? (
           <PlaceFields ctx={ctx} r={r} />
         ) : (
@@ -980,6 +1011,7 @@ function Work({ user }) {
             />
           </label>
         )}
+        {!isPlace && <Speak t={t} />}
         {k === "tasks" && <Frequency t={t} r={r} />}
         {r && ["rooms", "tasks"].includes(k) && (
           <div className="row">
@@ -1064,6 +1096,12 @@ function Work({ user }) {
           </div>
           <p>{name(a)}</p>
         </section>
+        <button
+          className="full soft"
+          onClick={() => open({ kind: "office", page: "report", vid: a.id })}
+        >
+          {t("Német munkalap PDF", "Arbeitsbericht als PDF")}
+        </button>
         {a.rooms.map((r) => (
           <section key={r.id}>
             <div className="row">
@@ -1201,6 +1239,7 @@ function Work({ user }) {
                 <Pencil />
               </Icon>
             </div>
+            <PlaceInfo ctx={ctx} pid={pid} rid={rid} />
             {live ? (
               <section className="controls">
                 <div className="row">
@@ -1263,6 +1302,7 @@ function Work({ user }) {
             {rid ? (
               <>
                 {collection("tasks", rid)}
+                <Photos ctx={ctx} parent={rid} />
                 {places.length > 1 && (
                   <button
                     className="full soft"
@@ -1427,11 +1467,15 @@ function Work({ user }) {
             </div>
           </>
         ) : tab === 3 ? (
-          <Mazli t={t} places={places} rooms={list(d.rooms)} />
+          <>
+            <OfficeTools messages ctx={ctx} />
+            <Mazli t={t} places={places} rooms={list(d.rooms)} />
+          </>
         ) : (
           <>
             <h1>{more}</h1>
             <Tools ctx={ctx} />
+            <OfficeTools ctx={ctx} />
             <section>
               <h2>{backup}</h2>
               <button
@@ -1529,9 +1573,11 @@ function Work({ user }) {
             <Icon label={cancel()} onClick={close}>
               <X />
             </Icon>
-            {["calendar", "copy", "supplies", "pack", "templates"].includes(
-              modal.kind,
-            ) ? (
+            {modal.kind === "office" ? (
+              <Office ctx={ctx} modal={modal} />
+            ) : ["calendar", "copy", "supplies", "pack", "templates"].includes(
+                modal.kind,
+              ) ? (
               <Planner key={modal.kind} modal={modal} ctx={ctx} />
             ) : modal.kind === "entry" ? (
               editor(modal)
@@ -1543,6 +1589,7 @@ function Work({ user }) {
                   complete(s === stamp(now) ? Date.now() : +new Date(s));
                 }}
               >
+                <Closing ctx={ctx} v={v} />
                 <h2>{t("Mikor végeztél?", "Wann warst du fertig?")}</h2>
                 <input
                   required

@@ -34,6 +34,14 @@ export function validate(x) {
   for (const k of ["places", "rooms", "tasks", "notes"])
     for (const r of Object.values(x[k]))
       if (typeof r.hu !== "string" || !r.id) throw Error();
+  for (const a of Object.values(x.attachments))
+    if (
+      typeof a?.src !== "string" ||
+      !/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(a.src) ||
+      !a.parent ||
+      !a.id
+    )
+      throw Error();
   for (const v of [...Object.values(x.visits), ...(x.active ? [x.active] : [])])
     if (
       !v.id ||
